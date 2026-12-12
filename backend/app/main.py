@@ -18,6 +18,7 @@ import hashlib
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Depends, HTTPException, Query, status, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import PlainTextResponse
 from sqlalchemy.orm import Session
 from typing import List, Optional, Dict, Any
 from datetime import datetime, timezone
@@ -64,6 +65,11 @@ from backend.app.intelligence.recruiter_engine import (
     match_custom_job_description,
 )
 from backend.app.intelligence.claim_validator import validate_and_sanitize_resume_blocks
+from backend.app.services.export_service import (
+    build_json_resume,
+    build_portfolio_markdown,
+    compute_skill_gap_roadmap,
+)
 from backend.app.services.resume_intelligence import (
     generate_resume_strategy_for_role,
     generate_blocks_representation_from_strategy,
@@ -1767,5 +1773,35 @@ async def handle_github_webhook(
         "snapshot_created": snapshot_created,
         "delta_generated": delta_generated
     }
+
+
+@app.get("/api/portfolio/export/json-resume")
+def export_portfolio_json_resume(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    return build_json_resume(current_user, db)
+
+
+@app.get("/api/portfolio/export/markdown")
+def export_portfolio_markdown_endpoint(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    md = build_portfolio_markdown(current_user, db)
+    return PlainTextResponse(
+        content=md,
+        media_type="text/markdown; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="career-graph-portfolio.md"'},
+    )
+
+
+@app.get("/api/recruiter/skill-gap")
+def get_recruiter_skill_gap(
+    role: str = Query("Backend Systems Engineer", min_length=2),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    return compute_skill_gap_roadmap(current_user, role, db)
 
 

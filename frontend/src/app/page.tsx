@@ -12,6 +12,7 @@ import { useRecruiter } from "../hooks/useRecruiter";
 
 // UI
 import { Sidebar } from "../components/ui/Sidebar";
+import { CommandPalette } from "../components/ui/CommandPalette";
 
 // Career
 import { IdentityHero } from "../components/career/IdentityHero";
@@ -299,6 +300,7 @@ export default function CareerGraphApp() {
 
   return (
     <div className={styles.layout}>
+      <CommandPalette setActiveView={(view: string) => setActiveView(view as ActiveView)} />
       <Sidebar
         activeView={activeView}
         setActiveView={(view: string) => setActiveView(view as ActiveView)}

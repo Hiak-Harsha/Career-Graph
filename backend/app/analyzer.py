@@ -51,26 +51,33 @@ def calculate_sync_hash(readme: str, languages: Dict[str, Any], files: List[str]
 
 
 async def fetch_github_repos(access_token: str, username: Optional[str] = None) -> List[Dict[str, Any]]:
-    """Fetches user's repositories from GitHub API using PAT or OAuth token."""
+    """Fetches user's repositories from GitHub API using PAT/OAuth token or public username."""
     headers = {
-        "Authorization": f"Bearer {access_token}",
         "Accept": "application/vnd.github.v3+json",
         "User-Agent": "Career-Graph-App"
     }
-    
+    if access_token:
+        headers["Authorization"] = f"Bearer {access_token}"
+
     async with httpx.AsyncClient(timeout=15.0) as client:
-        # Try authenticated /user/repos
-        response = await client.get("https://api.github.com/user/repos?type=owner&sort=updated&per_page=100", headers=headers)
-        if response.status_code == 200:
-            return response.json()
-        
-        # If fine-grained PAT or public user repos needed and username provided:
+        if access_token:
+            response = await client.get("https://api.github.com/user/repos?type=owner&sort=updated&per_page=100", headers=headers)
+            if response.status_code == 200:
+                return response.json()
+        else:
+            response = None
+
+        # Public user repos fallback (or unauthenticated public sync by username)
         if username:
             user_url = f"https://api.github.com/users/{username}/repos?type=owner&sort=updated&per_page=100"
             res_user = await client.get(user_url, headers=headers)
             if res_user.status_code == 200:
                 return res_user.json()
-        
+            if response is None:
+                response = res_user
+
+        if response is None:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="GitHub username or access token is required.")
         if response.status_code == 401:
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired GitHub Personal Access Token.")
         elif response.status_code == 403:
@@ -82,10 +89,11 @@ async def fetch_github_repos(access_token: str, username: Optional[str] = None) 
 async def fetch_github_repo_details(access_token: str, owner: str, repo_name: str) -> Dict[str, Any]:
     """Fetches specific details of a repository, including languages and README."""
     headers = {
-        "Authorization": f"Bearer {access_token}",
         "Accept": "application/vnd.github.v3+json",
         "User-Agent": "Career-Graph-App"
     }
+    if access_token:
+        headers["Authorization"] = f"Bearer {access_token}"
 
     
     async with httpx.AsyncClient() as client:

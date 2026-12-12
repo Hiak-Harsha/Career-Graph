@@ -95,7 +95,7 @@
   font-family: var(--font-mono, monospace);
   font-size: 0.8rem;
   line-height: 1.6;
-  color: #E2E8F0;
+  color: var(--text-primary);
   white-space: pre-wrap;
   user-select: all;
   max-height: 380px;

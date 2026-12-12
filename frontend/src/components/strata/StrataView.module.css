@@ -163,7 +163,7 @@
 .layerTitle {
   font-weight: 600;
   font-size: 0.92rem;
-  color: #ffffff;
+  color: var(--text-primary);
   display: flex;
   align-items: center;
   gap: 0.5rem;

@@ -59,7 +59,7 @@
 .tabs {
   display: flex;
   border-bottom: 1px solid var(--border-subtle, #334155);
-  background: rgba(0, 0, 0, 0.2);
+  background: var(--bg-surface-elevated);
   padding: 0 1rem;
   overflow-x: auto;
 }

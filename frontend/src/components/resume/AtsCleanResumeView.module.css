@@ -38,7 +38,7 @@
 }
 
 :global(.dark) .name {
-  color: #f8fafc;
+  color: var(--text-primary);
 }
 
 .headline {
@@ -101,7 +101,7 @@
 }
 
 :global(.dark) .sectionTitle {
-  color: #e2e8f0;
+  color: var(--text-primary);
   border-bottom-color: #334155;
 }
 
@@ -133,7 +133,7 @@
 }
 
 :global(.dark) .skillsLine {
-  color: #e2e8f0;
+  color: var(--text-primary);
 }
 
 /* ─── Experience ───────────────────────────────────────────────────────── */
@@ -155,7 +155,7 @@
 }
 
 :global(.dark) .itemTitle {
-  color: #f8fafc;
+  color: var(--text-primary);
 }
 
 .itemDates {

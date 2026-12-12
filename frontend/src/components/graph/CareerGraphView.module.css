@@ -59,13 +59,13 @@
 .replayToggleBtn:hover {
   background: rgba(59, 130, 246, 0.22);
   border-color: #38BDF8;
-  color: #FFFFFF;
+  color: var(--text-primary);
 }
 
 .replayToggleBtnActive {
   background: #3B82F6;
   border-color: #3B82F6;
-  color: #FFFFFF;
+  color: var(--text-primary);
   box-shadow: 0 0 14px rgba(59, 130, 246, 0.5);
 }
 
@@ -171,7 +171,7 @@
   padding: 0.45rem 0.9rem;
   border-radius: 9999px;
   font-size: 0.78rem;
-  color: #F8FAFC;
+  color: var(--text-primary);
   z-index: 20;
   animation: fade-in 0.25s ease-out both;
 }
@@ -205,7 +205,7 @@
 
 .focusResetBtn:hover {
   background: rgba(255, 255, 255, 0.2);
-  color: #FFFFFF;
+  color: var(--text-primary);
 }
 
 /* ─── Replay Timeline Player Bar ────────────────────────────────────── */
@@ -238,7 +238,7 @@
 .replayMilestoneText {
   font-size: 0.82rem;
   font-weight: 600;
-  color: #F8FAFC;
+  color: var(--text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -266,7 +266,7 @@
 .replayBtn {
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid var(--border-subtle, #334155);
-  color: #F8FAFC;
+  color: var(--text-primary);
   width: 28px;
   height: 28px;
   border-radius: 6px;
@@ -347,7 +347,7 @@
 
 .replayCloseBtn:hover {
   background: rgba(255, 255, 255, 0.1);
-  color: #FFFFFF;
+  color: var(--text-primary);
 }
 
 /* ─── Zoom Controls ─────────────────────────────────────────────────── */
@@ -559,13 +559,13 @@
 .diffToggleBtn:hover {
   background: rgba(16, 185, 129, 0.22);
   border-color: #34D399;
-  color: #FFFFFF;
+  color: var(--text-primary);
 }
 
 .diffToggleBtnActive {
   background: #10B981;
   border-color: #10B981;
-  color: #FFFFFF;
+  color: var(--text-primary);
   box-shadow: 0 0 14px rgba(16, 185, 129, 0.5);
 }
 

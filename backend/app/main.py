@@ -208,10 +208,10 @@ SYNC_WINDOW_SECONDS = 60
 @app.post("/api/sync/github")
 async def sync_github(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """Sync repositories from the user's connected GitHub account."""
-    if not current_user.github_access_token:
+    if not current_user.github_access_token and not current_user.github_username:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="No GitHub account connected. Please authenticate via Personal Access Token or OAuth."
+            detail="No GitHub account connected. Please enter your GitHub username or authenticate via Personal Access Token / OAuth."
         )
 
     # In-memory rate limiting check
@@ -227,7 +227,7 @@ async def sync_github(current_user: User = Depends(get_current_user), db: Sessio
     history.append(now)
     sync_request_history[user_id_str] = history
         
-    raw_token = decrypt_token(current_user.github_access_token)
+    raw_token = decrypt_token(current_user.github_access_token) if current_user.github_access_token else ""
     repos = await fetch_github_repos(raw_token, current_user.github_username)
     
     synced_projects = []

@@ -29,20 +29,23 @@ export function GitHubAuthModal({
 
   const handlePatSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!username.trim() || !token.trim()) return;
+    if (!username.trim()) return;
 
     try {
       setLoading(true);
       setError("");
 
-      // 1. Save credentials to profile
+      // 1. Save credentials to profile (PAT optional for public repos)
+      const profilePayload: Record<string, string> = {
+        github_username: username.trim(),
+      };
+      if (token.trim()) {
+        profilePayload.github_access_token = token.trim();
+      }
       await apiFetch("/profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          github_username: username.trim(),
-          github_access_token: token.trim(),
-        }),
+        body: JSON.stringify(profilePayload),
       });
 
       // 2. Trigger sync
@@ -152,21 +155,20 @@ export function GitHubAuthModal({
 
               <div className={styles.field}>
                 <label htmlFor="github-token" className={styles.label}>
-                  Personal Access Token (PAT)
+                  Personal Access Token (Optional for Public Repos)
                 </label>
                 <input
                   id="github-token"
                   type="password"
-                  placeholder="ghp_..."
+                  placeholder="ghp_... (optional for public repos)"
                   className="input-base"
                   value={token}
                   onChange={(e) => setToken(e.target.value)}
-                  required
                   disabled={loading}
                   autoComplete="current-password"
                 />
                 <span className={styles.hint}>
-                  Create a token in your GitHub Settings → Developer settings → Personal access tokens with the <code>repo</code> scope.
+                  Leave blank to sync public repositories by username, or add a PAT for private repos &amp; higher rate limits.
                 </span>
               </div>
 

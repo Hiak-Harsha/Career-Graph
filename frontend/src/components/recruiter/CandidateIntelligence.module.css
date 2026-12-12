@@ -327,7 +327,7 @@
 }
 
 .iconBtn:hover {
-  color: #f8fafc;
+  color: var(--text-primary);
   background: rgba(255, 255, 255, 0.08);
 }
 

@@ -83,7 +83,7 @@
 .nodeName {
   font-size: 0.8rem;
   font-weight: 600;
-  color: #f8fafc;
+  color: var(--text-primary);
 }
 
 .nodeLevel {

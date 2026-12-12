@@ -226,5 +226,5 @@
 
 :global(.dark) .orderBtn:hover:not(:disabled) {
   background: #334155;
-  color: #f8fafc;
+  color: var(--text-primary);
 }

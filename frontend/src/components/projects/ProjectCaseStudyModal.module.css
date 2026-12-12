@@ -188,7 +188,7 @@
 .externalLinkBtn:hover {
   background: rgba(59, 130, 246, 0.2);
   border-color: #38bdf8;
-  color: #ffffff;
+  color: var(--text-primary);
 }
 
 .archList {

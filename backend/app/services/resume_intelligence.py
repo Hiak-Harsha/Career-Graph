@@ -13,6 +13,7 @@ from backend.app.schemas import (
     RoleFitBreakdown,
 )
 from backend.app.intelligence.identity_engine import compute_candidate_professional_identity
+from backend.app.intelligence.learning_loop import CareerLearningLoop
 from backend.app.intelligence.recruiter_engine import compute_mathematical_role_fit, get_role_competency_matrix
 
 
@@ -50,10 +51,13 @@ def generate_resume_strategy_for_role(
         
     role_lower = role.lower()
     
-    # 1. Filter & rank candidate projects for target role
+    # 1. Filter & rank candidate projects for target role (with continuous learning affinity boost)
+    learning = CareerLearningLoop()
     scored_projects = []
     for p in projects:
-        score = p.complexity_score or 0.5
+        score = (p.complexity_score or 0.5) + learning.get_project_boost(
+            p.title or "", [d.name for d in (p.domains or [])]
+        )
         p_title = (p.title or "").lower()
         p_desc = (p.description or "").lower()
         

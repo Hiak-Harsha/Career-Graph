@@ -1831,6 +1831,22 @@ def export_portfolio_markdown_endpoint(
     )
 
 
+@app.get("/api/learning/status")
+def get_career_learning_status():
+    from backend.app.intelligence.learning_loop import CareerLearningLoop
+    return CareerLearningLoop().get_status()
+
+
+@app.post("/api/learning/feedback")
+def submit_career_learning_feedback(payload: Dict[str, str]):
+    from backend.app.intelligence.learning_loop import CareerLearningLoop
+    entity_key = payload.get("entity_key", "").strip()
+    signal = payload.get("signal", "accepted").strip()
+    if not entity_key:
+        raise HTTPException(status_code=400, detail="entity_key is required")
+    return CareerLearningLoop().record_feedback(entity_key, signal)
+
+
 @app.get("/api/recruiter/skill-gap")
 def get_recruiter_skill_gap(
     role: str = Query("Backend Systems Engineer", min_length=2),

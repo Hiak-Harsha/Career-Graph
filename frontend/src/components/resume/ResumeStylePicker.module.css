@@ -64,7 +64,7 @@
 
 .formatBtn:hover {
   background: #f1f5f9;
-  border-color: #94a3b8;
+  border-color: var(--text-secondary);
 }
 
 .formatBtnActive {
@@ -75,9 +75,9 @@
 }
 
 :global(.dark) .formatBtn {
-  background: #1e293b;
+  background: var(--bg-surface);
   border-color: #334155;
-  color: #cbd5e1;
+  color: var(--text-secondary);
 }
 
 :global(.dark) .formatBtn:hover {
@@ -123,7 +123,7 @@
 
 :global(.dark) .personalityBtn {
   border-color: #334155;
-  color: #94a3b8;
+  color: var(--text-secondary);
 }
 
 :global(.dark) .personalityBtnActive {
@@ -161,7 +161,7 @@
 }
 
 :global(.dark) .checkboxItem {
-  color: #cbd5e1;
+  color: var(--text-secondary);
 }
 
 .orderList {
@@ -184,9 +184,9 @@
 }
 
 :global(.dark) .orderItem {
-  background: #1e293b;
+  background: var(--bg-surface);
   border-color: #334155;
-  color: #cbd5e1;
+  color: var(--text-secondary);
 }
 
 .orderActions {
@@ -221,7 +221,7 @@
 :global(.dark) .orderBtn {
   background: #0f121d;
   border-color: #334155;
-  color: #94a3b8;
+  color: var(--text-secondary);
 }
 
 :global(.dark) .orderBtn:hover:not(:disabled) {

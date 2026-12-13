@@ -17,7 +17,7 @@
 
   /* Custom sleek scrollbar */
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
+  scrollbar-color: var(--border) transparent;
 }
 
 .sidebar::-webkit-scrollbar {
@@ -29,7 +29,7 @@
 }
 
 .sidebar::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.15);
+  background: var(--border);
   border-radius: 4px;
 }
 
@@ -92,8 +92,8 @@
   text-transform: uppercase;
   padding: 0.15rem 0.45rem;
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--bg-surface-hover);
+  border: 1px solid var(--border);
   color: var(--text-secondary);
 }
 
@@ -167,7 +167,7 @@
 
 .navButton:hover {
   color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--bg-surface-hover);
 }
 
 .navIcon {
@@ -247,7 +247,7 @@
   }
 
   .mobileToggleBtn {
-    background: rgba(255, 255, 255, 0.08);
+    background: var(--bg-surface-hover);
     border: 1px solid var(--border-subtle);
     color: var(--text-primary);
     padding: 0.45rem;

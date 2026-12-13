@@ -1,7 +1,7 @@
 .overlay {
   position: fixed;
   inset: 0;
-  background: rgba(3, 5, 10, 0.8);
+  background: rgba(28, 27, 25, 0.35);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   display: flex;
@@ -13,8 +13,8 @@
 }
 
 .modal {
-  background: #0f172a;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
   border-radius: var(--radius-xl, 16px);
   width: 100%;
   max-width: 500px;
@@ -32,7 +32,7 @@
   justify-content: space-between;
   gap: 1rem;
   padding: 1.5rem 1.75rem 1.25rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid var(--border);
 }
 
 .title {
@@ -45,7 +45,7 @@
 
 .subtitle {
   font-size: 0.82rem;
-  color: #94a3b8;
+  color: var(--text-secondary);
   margin: 0;
   line-height: 1.4;
 }
@@ -53,7 +53,7 @@
 .closeBtn {
   background: transparent;
   border: none;
-  color: #94a3b8;
+  color: var(--text-secondary);
   cursor: pointer;
   padding: 0.35rem;
   border-radius: 6px;
@@ -65,16 +65,16 @@
 
 .closeBtn:hover {
   color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--bg-surface-hover);
 }
 
 /* Tabs */
 .tabs {
   display: flex;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid var(--border);
   padding: 0 1.75rem;
   gap: 1.5rem;
-  background: rgba(15, 23, 42, 0.5);
+  background: var(--bg-surface-elevated);
 }
 
 .tab {
@@ -85,7 +85,7 @@
   font-family: var(--font-body);
   font-size: 0.85rem;
   font-weight: 500;
-  color: #94a3b8;
+  color: var(--text-secondary);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -98,7 +98,7 @@
 }
 
 .tabActive {
-  color: #60a5fa;
+  color: var(--accent);
   border-bottom-color: #3b82f6;
   font-weight: 600;
 }
@@ -127,21 +127,21 @@
 .label {
   font-size: 0.78rem;
   font-weight: 600;
-  color: #cbd5e1;
+  color: var(--text-secondary);
 }
 
 .hint {
   font-size: 0.72rem;
-  color: #64748b;
+  color: var(--text-muted);
   line-height: 1.4;
   margin-top: 0.2rem;
 }
 
 .hint code {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--bg-surface-hover);
   padding: 0.1rem 0.35rem;
   border-radius: 4px;
-  color: #93c5fd;
+  color: var(--accent);
   font-family: monospace;
 }
 
@@ -149,7 +149,7 @@
   padding: 0.75rem 1rem;
   background: rgba(239, 68, 68, 0.12);
   border: 1px solid rgba(239, 68, 68, 0.3);
-  color: #fca5a5;
+  color: var(--danger);
   border-radius: 8px;
   font-size: 0.82rem;
   line-height: 1.4;
@@ -173,8 +173,8 @@
 }
 
 .oauthNotice {
-  background: rgba(30, 41, 59, 0.7);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border);
   border-radius: 10px;
   padding: 1.25rem;
   display: flex;
@@ -194,16 +194,16 @@
 
 .oauthNoticeText {
   font-size: 0.8rem;
-  color: #94a3b8;
+  color: var(--text-secondary);
   line-height: 1.5;
   margin: 0;
 }
 
 .oauthNoticeText code {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--bg-surface-hover);
   padding: 0.1rem 0.35rem;
   border-radius: 4px;
-  color: #93c5fd;
+  color: var(--accent);
   font-family: monospace;
 }
 
@@ -216,8 +216,8 @@
 }
 
 .onboardingSteps {
-  background: rgba(15, 23, 42, 0.6);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border);
   border-radius: 10px;
   padding: 1rem;
   margin-bottom: 1.25rem;
@@ -227,7 +227,7 @@
 .stepsTitle {
   font-size: 0.72rem;
   font-weight: 700;
-  color: #38bdf8;
+  color: var(--accent);
   letter-spacing: 0.05em;
   margin-bottom: 0.75rem;
 }
@@ -243,7 +243,7 @@
   align-items: center;
   gap: 0.65rem;
   font-size: 0.78rem;
-  color: #cbd5e1;
+  color: var(--text-secondary);
 }
 
 .stepNum {
@@ -259,7 +259,7 @@
 .controlNote {
   margin-top: 0.75rem;
   font-size: 0.72rem;
-  color: #94a3b8;
+  color: var(--text-secondary);
   font-style: italic;
   border-top: 1px solid rgba(255, 255, 255, 0.06);
   padding-top: 0.5rem;

@@ -120,7 +120,7 @@
 
 .barTrack {
   height: 5px;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--bg-surface-hover);
   border-radius: 99px;
   overflow: hidden;
 }

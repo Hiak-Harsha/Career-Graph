@@ -1,13 +1,13 @@
 .container {
   margin-bottom: 1.5rem;
   padding: 1rem;
-  background: rgba(15, 23, 42, 0.03);
+  background: var(--bg-surface-elevated);
   border: 1px dashed rgba(148, 163, 184, 0.4);
   border-radius: 8px;
 }
 
 :global(.dark) .container {
-  background: rgba(30, 41, 59, 0.3);
+  background: var(--bg-surface-elevated);
   border-color: rgba(51, 65, 85, 0.6);
 }
 
@@ -58,13 +58,13 @@
 }
 
 :global(.dark) .inputField {
-  background: #0f172a;
+  background: var(--bg-surface);
   border-color: #334155;
   color: #f1f5f9;
 }
 
 :global(.dark) .inputField:focus {
-  border-color: #38bdf8;
+  border-color: var(--accent);
   box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
 }
 
@@ -99,7 +99,7 @@
 }
 
 .btnDelete {
-  border-color: #fca5a5;
+  border-color: var(--danger);
   background: #fff1f2;
   color: #e11d48;
 }
@@ -110,9 +110,9 @@
 }
 
 :global(.dark) .btnIcon {
-  background: #1e293b;
+  background: var(--bg-surface);
   border-color: #334155;
-  color: #94a3b8;
+  color: var(--text-secondary);
 }
 
 :global(.dark) .btnIcon:hover:not(:disabled) {
@@ -147,8 +147,8 @@
 }
 
 :global(.dark) .btnAdd {
-  border-color: #38bdf8;
-  color: #38bdf8;
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 :global(.dark) .btnAdd:hover {

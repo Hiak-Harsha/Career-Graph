@@ -136,24 +136,20 @@ a:hover {
 ::-webkit-scrollbar-thumb    { background: rgba(255, 255, 255, 0.08); border-radius: 99px; }
 ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.16); }
 
-/* ─── Glassmorphism Panels ──────────────────────────────────────────────── */
+/* ─── Editorial Surfaces ──────────────────────────────────────────────── */
 .surface {
   background: var(--bg-surface);
-  backdrop-filter: blur(16px) saturate(110%);
-  -webkit-backdrop-filter: blur(16px) saturate(110%);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 1px 3px rgba(28, 27, 25, 0.04), 0 8px 24px rgba(28, 27, 25, 0.03);
   transition: border-color var(--t-normal), background var(--t-normal);
 }
 
 .surface-elevated {
   background: var(--bg-surface-elevated);
-  backdrop-filter: blur(20px) saturate(110%);
-  -webkit-backdrop-filter: blur(20px) saturate(110%);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 4px 16px rgba(28, 27, 25, 0.06);
 }
 
 .surface:hover,
@@ -238,7 +234,7 @@ a:hover {
   padding: 0.75rem 1rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  background: rgba(8, 12, 21, 0.6);
+  background: var(--bg-surface);
   color: var(--text-primary);
   font-family: var(--font-body);
   font-size: 0.9rem;
@@ -251,8 +247,8 @@ a:hover {
 .input-base:focus {
   outline: none;
   border-color: var(--accent);
-  background: rgba(8, 12, 21, 0.85);
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+  background: var(--bg-surface);
+  box-shadow: 0 0 0 3px var(--accent-subtle);
 }
 
 /* ─── Button base (DeepSeek inspired Pill buttons) ──────────────────────── */
@@ -274,25 +270,25 @@ a:hover {
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .btn-primary {
-  background: #FFFFFF;
-  color: #06080F;
-  border-color: #FFFFFF;
-  box-shadow: 0 4px 12px rgba(255, 255, 255, 0.15);
+  background: #1C1B19;
+  color: #FFFFFF;
+  border-color: #1C1B19;
+  box-shadow: 0 2px 8px rgba(28, 27, 25, 0.14);
 }
 .btn-primary:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.9);
+  background: #2F2E2B;
   transform: translateY(-1px);
-  box-shadow: 0 6px 16px rgba(255, 255, 255, 0.25);
+  box-shadow: 0 4px 12px rgba(28, 27, 25, 0.2);
 }
 
 .btn-secondary {
-  background: transparent;
+  background: var(--bg-surface-elevated);
   color: var(--text-primary);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  border: 1px solid var(--border);
 }
 .btn-secondary:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.05);
-  border-color: rgba(255, 255, 255, 0.35);
+  background: var(--bg-surface-hover);
+  border-color: var(--border-focus);
   transform: translateY(-1px);
 }
 
@@ -331,24 +327,22 @@ a:hover {
 
 /* ─── Gradient Text ──────────────────────────────────────────────────────── */
 .gradient-text {
-  background: linear-gradient(135deg, #FFFFFF 40%, #94A3B8 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--text-primary);
 }
 
 /* ─── Overlay ────────────────────────────────────────────────────────────── */
 .overlay {
   position: fixed;
   inset: 0;
-  background: rgba(3, 5, 10, 0.8);
-  backdrop-filter: blur(8px);
+  background: rgba(28, 27, 25, 0.35);
+  backdrop-filter: blur(6px);
   z-index: 40;
 }
 
 /* ─── Progress bar ──────────────────────────────────────────────────────── */
 .progress-track {
   height: 5px;
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--bg-surface-hover);
   border-radius: 99px;
   overflow: hidden;
 }

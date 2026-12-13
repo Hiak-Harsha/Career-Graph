@@ -3,7 +3,7 @@
   grid-template-columns: 1fr 320px;
   gap: 1.75rem;
   background: var(--bg-surface, #0f121d);
-  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  border: 1px solid var(--border-subtle, var(--border));
   border-radius: var(--radius-lg, 12px);
   padding: 2.25rem;
   box-shadow: 0 16px 36px rgba(0, 0, 0, 0.35);
@@ -25,7 +25,7 @@
 }
 
 .headerArea {
-  border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  border-bottom: 1px solid var(--border-subtle, var(--border));
   padding-bottom: 1.25rem;
 }
 
@@ -70,7 +70,7 @@
 }
 
 .summaryCard {
-  background: rgba(255, 255, 255, 0.02);
+  background: var(--bg-surface-hover);
   border-left: 3px solid var(--accent, #38bdf8);
   padding: 1rem 1.25rem;
   border-radius: 0 8px 8px 0;
@@ -94,7 +94,7 @@
 }
 
 .projectCard {
-  background: rgba(255, 255, 255, 0.02);
+  background: var(--bg-surface-hover);
   border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.06));
   border-radius: var(--radius-md, 8px);
   padding: 1.1rem;
@@ -173,14 +173,14 @@
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
-  border-left: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  border-left: 1px solid var(--border-subtle, var(--border));
   padding-left: 1.5rem;
 }
 
 @media (max-width: 768px) {
   .sidebarCol {
     border-left: none;
-    border-top: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+    border-top: 1px solid var(--border-subtle, var(--border));
     padding-left: 0;
     padding-top: 1.5rem;
   }
@@ -249,8 +249,8 @@
 }
 
 .skillPill {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  background: var(--bg-surface-hover);
+  border: 1px solid var(--border-subtle, var(--border));
   border-radius: 9999px;
   padding: 0.25rem 0.65rem;
   font-size: 0.75rem;

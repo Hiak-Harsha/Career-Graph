@@ -26,7 +26,7 @@
 }
 
 :global(.dark) .header {
-  border-bottom-color: #38bdf8;
+  border-bottom-color: var(--accent);
 }
 
 .name {
@@ -49,7 +49,7 @@
 }
 
 :global(.dark) .headline {
-  color: #94a3b8;
+  color: var(--text-secondary);
 }
 
 .contactLine {
@@ -62,7 +62,7 @@
 }
 
 :global(.dark) .contactLine {
-  color: #cbd5e1;
+  color: var(--text-secondary);
 }
 
 .contactItem {
@@ -78,7 +78,7 @@
 }
 
 :global(.dark) .contactItem:hover {
-  color: #38bdf8;
+  color: var(--accent);
 }
 
 /* ─── Sections ─────────────────────────────────────────────────────────── */
@@ -121,7 +121,7 @@
 }
 
 :global(.dark) .bulletItem {
-  color: #cbd5e1;
+  color: var(--text-secondary);
 }
 
 /* ─── Skills (Inline Dot-Separated) ────────────────────────────────────── */
@@ -161,12 +161,12 @@
 .itemDates {
   font-size: 0.825rem;
   font-weight: 600;
-  color: #64748b;
+  color: var(--text-muted);
   white-space: nowrap;
 }
 
 :global(.dark) .itemDates {
-  color: #94a3b8;
+  color: var(--text-secondary);
 }
 
 .itemSubtitle {
@@ -177,7 +177,7 @@
 }
 
 :global(.dark) .itemSubtitle {
-  color: #94a3b8;
+  color: var(--text-secondary);
 }
 
 /* ─── Projects & Achievements ──────────────────────────────────────────── */
@@ -189,7 +189,7 @@
 }
 
 :global(.dark) .projectTitle {
-  color: #38bdf8;
+  color: var(--accent);
 }
 
 .projectDesc {
@@ -200,7 +200,7 @@
 }
 
 :global(.dark) .projectDesc {
-  color: #cbd5e1;
+  color: var(--text-secondary);
 }
 
 .proofBadge {
@@ -225,8 +225,8 @@
 }
 
 :global(.dark) .proofBadge {
-  background: #1e293b;
-  color: #38bdf8;
+  background: var(--bg-surface);
+  color: var(--accent);
   border-color: #334155;
 }
 
@@ -238,7 +238,7 @@
 /* ─── Empty state ──────────────────────────────────────────────────────── */
 .emptySection {
   font-size: 0.85rem;
-  color: #94a3b8;
+  color: var(--text-secondary);
   font-style: italic;
   margin: 0.25rem 0;
 }

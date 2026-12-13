@@ -294,7 +294,7 @@
 .modalOverlay {
   position: fixed;
   inset: 0;
-  background: rgba(3, 5, 10, 0.8);
+  background: rgba(28, 27, 25, 0.35);
   backdrop-filter: blur(8px);
   display: flex;
   align-items: center;
@@ -305,8 +305,8 @@
 }
 
 .modalContent {
-  background: #0f172a;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
   border-radius: var(--radius-xl, 16px);
   width: 100%;
   max-width: 600px;
@@ -317,7 +317,7 @@
 .iconBtn {
   background: transparent;
   border: none;
-  color: #94a3b8;
+  color: var(--text-secondary);
   cursor: pointer;
   padding: 0.25rem;
   border-radius: 4px;
@@ -328,6 +328,6 @@
 
 .iconBtn:hover {
   color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--bg-surface-hover);
 }
 

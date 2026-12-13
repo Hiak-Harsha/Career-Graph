@@ -13,7 +13,7 @@
   gap: 1rem;
   padding: 1.5rem;
   background: var(--bg-surface, #12141a);
-  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  border: 1px solid var(--border-subtle, var(--border));
   border-radius: var(--radius-lg, 16px);
   position: relative;
   overflow: hidden;
@@ -55,7 +55,7 @@
 
 .digestCard {
   background: var(--bg-card, #161922);
-  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  border: 1px solid var(--border-subtle, var(--border));
   border-radius: var(--radius-md, 12px);
   padding: 1.25rem;
   display: flex;
@@ -90,7 +90,7 @@
 
 .strataCore {
   background: var(--bg-surface, #12141a);
-  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  border: 1px solid var(--border-subtle, var(--border));
   border-radius: var(--radius-lg, 16px);
   padding: 1.75rem;
   display: flex;
@@ -134,7 +134,7 @@
 }
 
 .layerCard {
-  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  border: 1px solid var(--border-subtle, var(--border));
   border-radius: 8px;
   padding: 1rem 1.25rem;
   cursor: pointer;
@@ -145,11 +145,11 @@
 
 .layerCard:hover {
   transform: translateX(4px);
-  border-color: rgba(255, 255, 255, 0.2);
+  border-color: var(--border);
 }
 
 .layerCardActive {
-  border-color: #60a5fa;
+  border-color: var(--accent);
   box-shadow: 0 0 15px rgba(96, 165, 250, 0.2);
 }
 
@@ -177,7 +177,7 @@
 
 .strataBarContainer {
   height: 8px;
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--bg-surface-hover);
   border-radius: 4px;
   overflow: hidden;
   position: relative;
@@ -200,7 +200,7 @@
 .coreDetailCard {
   margin-top: 1rem;
   padding: 1.25rem;
-  background: rgba(30, 41, 59, 0.5);
+  background: var(--bg-surface-elevated);
   border: 1px solid rgba(96, 165, 250, 0.3);
   border-radius: 10px;
 }

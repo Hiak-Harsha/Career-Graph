@@ -1,5 +1,5 @@
 .heatmapCard {
-  background: var(--bg-surface, #0f172a);
+  background: var(--bg-surface);
   border: 1px solid var(--border-subtle, #334155);
   border-radius: var(--radius-xl, 16px);
   padding: 1.25rem 1.5rem;
@@ -43,7 +43,7 @@
   font-size: 0.78rem;
   font-weight: 600;
   color: var(--text-secondary, #cbd5e1);
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--bg-surface-hover);
   padding: 0.25rem 0.6rem;
   border-radius: 9999px;
   border: 1px solid var(--border-subtle, #334155);

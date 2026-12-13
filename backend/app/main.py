@@ -81,6 +81,7 @@ from backend.app.schemas import CustomJobDescriptionMatchRequest
 from backend.app.analyzer import (
     fetch_github_repos,
     fetch_github_repo_details,
+    fetch_github_user_profile,
     sync_github_project,
     openai_client,
     anthropic_client,
@@ -228,6 +229,28 @@ async def sync_github(current_user: User = Depends(get_current_user), db: Sessio
     sync_request_history[user_id_str] = history
         
     raw_token = decrypt_token(current_user.github_access_token) if current_user.github_access_token else ""
+    gh_profile = await fetch_github_user_profile(raw_token, current_user.github_username)
+    if gh_profile:
+        if (not current_user.name or current_user.name in ("Demo User", "Candidate", "")) and gh_profile.get("name"):
+            current_user.name = gh_profile["name"]
+        if not current_user.bio and gh_profile.get("bio"):
+            current_user.bio = gh_profile["bio"]
+        if not current_user.location and gh_profile.get("location"):
+            current_user.location = gh_profile["location"]
+        if not current_user.email and gh_profile.get("email"):
+            current_user.email = gh_profile["email"]
+        gh_html = gh_profile.get("html_url")
+        if gh_html:
+            existing_gh = db.query(SocialLink).filter(SocialLink.user_id == current_user.id, SocialLink.platform == "GitHub").first()
+            if not existing_gh:
+                db.add(SocialLink(user_id=current_user.id, platform="GitHub", url=gh_html, display_text=f"@{current_user.github_username or gh_profile.get('login', '')}"))
+        blog_url = (gh_profile.get("blog") or "").strip()
+        if blog_url and blog_url.startswith(("http://", "https://")):
+            existing_web = db.query(SocialLink).filter(SocialLink.user_id == current_user.id, SocialLink.platform == "Website").first()
+            if not existing_web:
+                db.add(SocialLink(user_id=current_user.id, platform="Website", url=blog_url, display_text="Portfolio / Website"))
+        db.commit()
+
     repos = await fetch_github_repos(raw_token, current_user.github_username)
     
     synced_projects = []
@@ -246,7 +269,7 @@ async def sync_github(current_user: User = Depends(get_current_user), db: Sessio
                 "commits": [],
                 "files": [],
             }
-        proj = sync_github_project(db, current_user, repo, details)
+        proj = sync_github_project(db, current_user, repo, details, auto_confirm=True)
         title_str = (proj.title if proj else None) or repo.get("name") or "Repository"
         synced_projects.append(title_str)
         

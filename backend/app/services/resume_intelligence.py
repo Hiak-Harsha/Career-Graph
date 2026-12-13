@@ -135,7 +135,7 @@ def generate_blocks_representation_from_strategy(
         title="Identity",
         order=1,
         content_payload={
-            "name": user.name or "Candidate",
+            "name": getattr(user, "full_name", None) or user.name or user.github_username or "Candidate",
             "headline": f"{strategy.target_role.upper()} · {identity.primary_domains[0].upper()}" if identity.primary_domains else strategy.target_role.upper(),
             "email": user.email or "",
             "location": user.location or "",

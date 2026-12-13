@@ -50,6 +50,28 @@ def calculate_sync_hash(readme: str, languages: Dict[str, Any], files: List[str]
     return hashlib.md5(raw_str.encode("utf-8")).hexdigest()
 
 
+async def fetch_github_user_profile(access_token: str, username: Optional[str] = None) -> Dict[str, Any]:
+    """Fetches GitHub user profile metadata (name, bio, location, email, blog, html_url)."""
+    headers = {
+        "Accept": "application/vnd.github.v3+json",
+        "User-Agent": "Career-Graph-App"
+    }
+    if access_token:
+        headers["Authorization"] = f"Bearer {access_token}"
+
+    url = "https://api.github.com/user" if access_token else (f"https://api.github.com/users/{username}" if username else "")
+    if not url:
+        return {}
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            res = await client.get(url, headers=headers)
+            if res.status_code == 200:
+                return res.json()
+    except Exception:
+        pass
+    return {}
+
+
 async def fetch_github_repos(access_token: str, username: Optional[str] = None) -> List[Dict[str, Any]]:
     """Fetches user's repositories from GitHub API using PAT/OAuth token or public username."""
     headers = {

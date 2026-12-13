@@ -463,14 +463,15 @@
 
 /* ─── Recruiter Mode (15-Second Skim) Styles ──────────────────────────────── */
 .recruiterBanner {
-  background: linear-gradient(135deg, rgba(30, 41, 59, 0.95), rgba(15, 23, 42, 0.98));
-  border: 1px solid rgba(56, 189, 248, 0.4);
-  border-radius: var(--radius-xl, 16px);
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius-lg, 12px);
   padding: 1.5rem 1.75rem;
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 2px 12px rgba(28, 27, 25, 0.05);
   animation: fade-in 0.3s ease-out both;
 }
 

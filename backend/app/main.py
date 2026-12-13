@@ -231,14 +231,14 @@ async def sync_github(current_user: User = Depends(get_current_user), db: Sessio
     raw_token = decrypt_token(current_user.github_access_token) if current_user.github_access_token else ""
     gh_profile = await fetch_github_user_profile(raw_token, current_user.github_username)
     if gh_profile:
-        if (not current_user.name or current_user.name in ("Demo User", "Candidate", "")) and gh_profile.get("name"):
+        if (not current_user.name or current_user.name in ("Demo User", "Candidate", "Madhav", "")) and gh_profile.get("name"):
             current_user.name = gh_profile["name"]
-        if not current_user.bio and gh_profile.get("bio"):
+        if (not current_user.bio or "example" in current_user.bio.lower()) and gh_profile.get("bio"):
             current_user.bio = gh_profile["bio"]
-        if not current_user.location and gh_profile.get("location"):
-            current_user.location = gh_profile["location"]
-        if not current_user.email and gh_profile.get("email"):
-            current_user.email = gh_profile["email"]
+        if not current_user.location or current_user.location == "Bangalore, India":
+            current_user.location = gh_profile.get("location") or ""
+        if not current_user.email or current_user.email == "madhav@example.com":
+            current_user.email = gh_profile.get("email") or ""
         gh_html = gh_profile.get("html_url")
         if gh_html:
             existing_gh = db.query(SocialLink).filter(SocialLink.user_id == current_user.id, SocialLink.platform == "GitHub").first()

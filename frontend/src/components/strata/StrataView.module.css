@@ -12,11 +12,12 @@
   flex-wrap: wrap;
   gap: 1rem;
   padding: 1.5rem;
-  background: var(--bg-surface, #12141a);
-  border: 1px solid var(--border-subtle, var(--border));
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
   border-radius: var(--radius-lg, 16px);
   position: relative;
   overflow: hidden;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
 }
 
 .headerCard::before {
@@ -26,13 +27,13 @@
   left: 0;
   right: 0;
   height: 2px;
-  background: linear-gradient(90deg, #60a5fa, #34d399, #f59e0b, #ec4899);
+  background: linear-gradient(90deg, #1E40AF, #166534, #f59e0b, #ec4899);
 }
 
 .titleArea h2 {
   font-size: 1.25rem;
   font-weight: 700;
-  color: var(--text-primary, #ffffff);
+  color: #0f172a;
   margin-bottom: 0.25rem;
   display: flex;
   align-items: center;
@@ -41,7 +42,7 @@
 
 .subtitle {
   font-size: 0.85rem;
-  color: var(--text-muted, #94a3b8);
+  color: #475569;
   max-width: 620px;
   line-height: 1.5;
 }
@@ -54,27 +55,28 @@
 }
 
 .digestCard {
-  background: var(--bg-card, #161922);
-  border: 1px solid var(--border-subtle, var(--border));
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
   border-radius: var(--radius-md, 12px);
   padding: 1.25rem;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
 }
 
 .digestHeader {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: var(--text-primary, #ffffff);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #0f172a;
 }
 
 .badgeNudge {
   background: rgba(245, 158, 11, 0.15);
-  color: #fbbf24;
+  color: #92400E;
   border: 1px solid rgba(245, 158, 11, 0.3);
   padding: 0.2rem 0.5rem;
   border-radius: 999px;
@@ -84,18 +86,19 @@
 
 .digestBody {
   font-size: 0.85rem;
-  color: var(--text-secondary, #cbd5e1);
+  color: #475569;
   line-height: 1.5;
 }
 
 .strataCore {
-  background: var(--bg-surface, #12141a);
-  border: 1px solid var(--border-subtle, var(--border));
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
   border-radius: var(--radius-lg, 16px);
   padding: 1.75rem;
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
 }
 
 .strataHeader {
@@ -161,9 +164,9 @@
 }
 
 .layerTitle {
-  font-weight: 600;
-  font-size: 0.92rem;
-  color: var(--text-primary);
+  font-weight: 700;
+  font-size: 0.94rem;
+  color: #0f172a;
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -171,13 +174,14 @@
 
 .layerLevel {
   font-size: 0.75rem;
-  color: var(--text-muted, #94a3b8);
+  font-weight: 600;
+  color: #334155;
   font-family: var(--font-mono, monospace);
 }
 
 .strataBarContainer {
   height: 8px;
-  background: var(--bg-surface-hover);
+  background: #e2e8f0;
   border-radius: 4px;
   overflow: hidden;
   position: relative;
@@ -192,8 +196,9 @@
 .layerMeta {
   display: flex;
   justify-content: space-between;
-  font-size: 0.75rem;
-  color: var(--text-muted, #94a3b8);
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: #475569;
   margin-top: 0.5rem;
 }
 

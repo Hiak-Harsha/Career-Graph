@@ -172,7 +172,7 @@ export function ResumeStrategyDrawer({
         <div className={styles.body}>
           {loading ? (
             <div style={{ display: "flex", justifyContent: "center", padding: "3rem 0" }}>
-              <Loader2 size={24} className="animate-spin" color="#60a5fa" />
+              <Loader2 size={24} className="animate-spin" color="#1E40AF" />
             </div>
           ) : error ? (
             <div className={styles.sectionCard} style={{ borderColor: "rgba(239, 68, 68, 0.3)", padding: "1.5rem", textAlign: "center" }}>
@@ -188,7 +188,7 @@ export function ResumeStrategyDrawer({
                 <>
                   <div className={styles.sectionCard}>
                     <h3 className={styles.sectionTitle}>
-                      <Compass size={15} color="#60a5fa" />
+                      <Compass size={15} color="#1E40AF" />
                       <span>Professional Profile</span>
                     </h3>
                     <div className={styles.metaGrid}>
@@ -281,7 +281,7 @@ export function ResumeStrategyDrawer({
 
                   <div className={styles.sectionCard}>
                     <h3 className={styles.sectionTitle}>
-                      <Target size={15} color="#60a5fa" />
+                      <Target size={15} color="#1E40AF" />
                       <span>Role Positioning Thesis</span>
                     </h3>
                     <p className={styles.narrativeText}>{strategy.candidate_positioning}</p>
@@ -294,7 +294,7 @@ export function ResumeStrategyDrawer({
                     </h3>
                     <div className={styles.tagList}>
                       {strategy.projects_to_highlight.map((p) => (
-                        <span key={p} className={styles.tag} style={{ background: "rgba(245, 158, 11, 0.12)", color: "#fcd34d", borderColor: "rgba(245, 158, 11, 0.3)" }}>
+                        <span key={p} className={styles.tag} style={{ background: "rgba(245, 158, 11, 0.12)", color: "#92400E", borderColor: "rgba(245, 158, 11, 0.3)" }}>
                           {p}
                         </span>
                       ))}
@@ -352,7 +352,7 @@ export function ResumeStrategyDrawer({
                 <>
                   <div className={styles.sectionCard}>
                     <h3 className={styles.sectionTitle}>
-                      <Clock size={15} color="#60a5fa" />
+                      <Clock size={15} color="#1E40AF" />
                       <span>10-Second Recruiter Attention Model</span>
                     </h3>
                     <div className={styles.timelineList}>
@@ -383,8 +383,8 @@ export function ResumeStrategyDrawer({
 
                   {critique.fails_to_communicate_gaps.length > 0 && (
                     <div className={styles.sectionCard} style={{ borderColor: "rgba(245, 158, 11, 0.3)" }}>
-                      <h3 className={styles.sectionTitle} style={{ color: "#fbbf24" }}>
-                        <Sparkles size={15} color="#fbbf24" />
+                      <h3 className={styles.sectionTitle} style={{ color: "#92400E" }}>
+                        <Sparkles size={15} color="#92400E" />
                         <span>What My Resume Fails to Communicate</span>
                       </h3>
                       <div className={styles.gapList}>

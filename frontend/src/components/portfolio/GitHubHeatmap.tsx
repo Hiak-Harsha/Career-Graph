@@ -64,7 +64,7 @@ export function GitHubHeatmap({ evidenceList }: GitHubHeatmapProps) {
     <div className={styles.heatmapCard}>
       <div className={styles.headerRow}>
         <div className={styles.titleGroup}>
-          <GitCommit size={16} color="#38bdf8" />
+          <GitCommit size={16} color="#1E40AF" />
           <span className={styles.title}>Verified Development Activity</span>
         </div>
         <div className={styles.statsGroup}>

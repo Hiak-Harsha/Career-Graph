@@ -118,7 +118,7 @@ export function ProjectCaseStudyModal({
             <div className={styles.section}>
               <div className={styles.block}>
                 <h4 className={styles.blockTitle}>
-                  <HelpCircle size={16} color="#38bdf8" />
+                  <HelpCircle size={16} color="#1E40AF" />
                   <span>Problem Statement & Context</span>
                 </h4>
                 <p className={styles.text}>
@@ -188,7 +188,7 @@ export function ProjectCaseStudyModal({
             <div className={styles.section}>
               <div className={styles.block}>
                 <h4 className={styles.blockTitle}>
-                  <Layers size={16} color="#38bdf8" />
+                  <Layers size={16} color="#1E40AF" />
                   <span>Key Architectural Trade-offs & Implementation Decisions</span>
                 </h4>
                 <div className={styles.archList}>

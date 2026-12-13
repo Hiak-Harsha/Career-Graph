@@ -229,7 +229,7 @@
 .claimInspectBtn {
   background: transparent;
   border: none;
-  color: var(--accent, #38bdf8);
+  color: var(--accent, #1E40AF);
   font-weight: 600;
   font-size: 0.75rem;
   cursor: pointer;

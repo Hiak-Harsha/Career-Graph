@@ -85,13 +85,13 @@ export function FeaturedResumeView({ blocks, onInspectProof }: FeaturedResumeVie
           <div className={styles.contactRow}>
             {identity?.email && (
               <span className={styles.contactItem}>
-                <Mail size={13} color="#60a5fa" />
+                <Mail size={13} color="#1E40AF" />
                 {identity.email}
               </span>
             )}
             {identity?.location && (
               <span className={styles.contactItem}>
-                <MapPin size={13} color="#60a5fa" />
+                <MapPin size={13} color="#1E40AF" />
                 {identity.location}
               </span>
             )}
@@ -115,7 +115,7 @@ export function FeaturedResumeView({ blocks, onInspectProof }: FeaturedResumeVie
         {selectedWork?.projects && selectedWork.projects.length > 0 && (
           <div>
             <div className={styles.sectionHeader}>
-              <FolderGit2 size={16} color="#60a5fa" />
+              <FolderGit2 size={16} color="#1E40AF" />
               <span>Selected Work & Technical Artifacts</span>
             </div>
 
@@ -186,7 +186,7 @@ export function FeaturedResumeView({ blocks, onInspectProof }: FeaturedResumeVie
         {experience?.experiences && experience.experiences.length > 0 && (
           <div>
             <div className={styles.sectionHeader}>
-              <Award size={16} color="#60a5fa" />
+              <Award size={16} color="#1E40AF" />
               <span>Professional Experience</span>
             </div>
 
@@ -221,7 +221,7 @@ export function FeaturedResumeView({ blocks, onInspectProof }: FeaturedResumeVie
         {education?.educations && education.educations.length > 0 && (
           <div>
             <div className={styles.sectionHeader}>
-              <BookOpen size={16} color="#60a5fa" />
+              <BookOpen size={16} color="#1E40AF" />
               <span>Education</span>
             </div>
 
@@ -250,7 +250,7 @@ export function FeaturedResumeView({ blocks, onInspectProof }: FeaturedResumeVie
         {/* Achievements Section */}
         <div>
           <div className={styles.sectionHeader}>
-            <ShieldCheck size={16} color="#34d399" />
+            <ShieldCheck size={16} color="#166534" />
             <span>Key Achievements</span>
           </div>
 
@@ -278,7 +278,7 @@ export function FeaturedResumeView({ blocks, onInspectProof }: FeaturedResumeVie
                   }}
                 >
                   <div className={styles.iconBadge}>
-                    <IconComp size={16} color="#38bdf8" />
+                    <IconComp size={16} color="#1E40AF" />
                   </div>
                   <div className={styles.achievementInfo}>
                     <div className={styles.achievementTitle}>{ach.title}</div>
@@ -297,7 +297,7 @@ export function FeaturedResumeView({ blocks, onInspectProof }: FeaturedResumeVie
         {/* Technical Skills & Depth */}
         <div>
           <div className={styles.sectionHeader}>
-            <Zap size={16} color="#60a5fa" />
+            <Zap size={16} color="#1E40AF" />
             <span>Core Competencies</span>
           </div>
 
@@ -324,7 +324,7 @@ export function FeaturedResumeView({ blocks, onInspectProof }: FeaturedResumeVie
         {trajectory?.next_horizons && trajectory.next_horizons.length > 0 && (
           <div>
             <div className={styles.sectionHeader}>
-              <Compass size={16} color="#34d399" />
+              <Compass size={16} color="#166534" />
               <span>Currently Exploring</span>
             </div>
 

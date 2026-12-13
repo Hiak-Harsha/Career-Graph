@@ -197,7 +197,7 @@
   bottom: 15%;
   width: 3px;
   border-radius: 99px;
-  background: var(--accent, #38bdf8);
+  background: var(--accent, #1E40AF);
 }
 
 .navBadge {
@@ -207,7 +207,7 @@
   padding: 0.1rem 0.45rem;
   border-radius: 9999px;
   background: rgba(59, 130, 246, 0.18);
-  color: var(--accent, #38bdf8);
+  color: var(--accent, #1E40AF);
   border: 1px solid rgba(59, 130, 246, 0.35);
 }
 

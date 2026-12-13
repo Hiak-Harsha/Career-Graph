@@ -128,8 +128,8 @@
 
 :global(.dark) .personalityBtnActive {
   background: rgba(56, 189, 248, 0.15) !important;
-  color: #38bdf8 !important;
-  border-color: #38bdf8 !important;
+  color: #1E40AF !important;
+  border-color: #1E40AF !important;
 }
 
 /* ─── Visibility Checkboxes & Reorder ──────────────────────────────────── */

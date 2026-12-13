@@ -127,7 +127,7 @@ export function CandidateIntelligence({
           <div className={styles.modalContent} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
               <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                <Sparkles size={16} color="#38bdf8" />
+                <Sparkles size={16} color="#1E40AF" />
                 <h2 style={{ fontSize: "1.1rem", fontWeight: 700, margin: 0 }}>Match Custom Job Description</h2>
               </div>
               <button type="button" className={styles.iconBtn} onClick={() => setShowJdModal(false)}>
@@ -404,10 +404,10 @@ export function CandidateIntelligence({
           )}
 
           {/* Observation vs Inference Explainability Card */}
-          <div className={styles.card} style={{ borderLeft: "3px solid #38bdf8" }}>
+          <div className={styles.card} style={{ borderLeft: "3px solid #1E40AF" }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "0.5rem" }}>
               <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                <HelpCircle size={15} color="#38bdf8" />
+                <HelpCircle size={15} color="#1E40AF" />
                 <p className="section-label" style={{ margin: 0 }}>Why We Think This (Observation vs Inference)</p>
               </div>
               <span className="badge badge-accent text-[10px]">
@@ -416,7 +416,7 @@ export function CandidateIntelligence({
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem", fontSize: "0.82rem" }}>
               <div style={{ background: "rgba(15, 23, 42, 0.5)", padding: "0.75rem", borderRadius: "8px" }}>
-                <span style={{ fontWeight: 600, color: "#38bdf8", display: "block", marginBottom: "0.25rem" }}>
+                <span style={{ fontWeight: 600, color: "#1E40AF", display: "block", marginBottom: "0.25rem" }}>
                   Observed Facts:
                 </span>
                 <ul style={{ margin: 0, paddingLeft: "1.2rem", color: "#cbd5e1", lineHeight: 1.5 }}>

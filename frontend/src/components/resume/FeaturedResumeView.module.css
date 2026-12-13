@@ -48,7 +48,7 @@
 .roleHeadline {
   font-size: 0.95rem;
   font-weight: 600;
-  color: var(--accent, #38bdf8);
+  color: var(--accent, #1E40AF);
   margin-top: 0.25rem;
   letter-spacing: 0.02em;
   text-transform: uppercase;
@@ -71,7 +71,7 @@
 
 .summaryCard {
   background: var(--bg-surface-hover);
-  border-left: 3px solid var(--accent, #38bdf8);
+  border-left: 3px solid var(--accent, #1E40AF);
   padding: 1rem 1.25rem;
   border-radius: 0 8px 8px 0;
   font-size: 0.88rem;
@@ -145,7 +145,7 @@
   content: "•";
   position: absolute;
   left: 0.2rem;
-  color: var(--accent, #38bdf8);
+  color: var(--accent, #1E40AF);
   font-weight: bold;
 }
 
@@ -238,7 +238,7 @@
   align-items: center;
   gap: 0.2rem;
   font-size: 0.7rem;
-  color: var(--accent, #38bdf8);
+  color: var(--accent, #1E40AF);
   margin-top: 0.35rem;
 }
 
@@ -269,7 +269,7 @@
 .exploringTitle {
   font-size: 0.8rem;
   font-weight: 600;
-  color: #34d399;
+  color: #166534;
   margin-bottom: 0.2rem;
 }
 

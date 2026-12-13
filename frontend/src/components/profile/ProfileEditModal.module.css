@@ -85,8 +85,8 @@
 }
 
 .tabBtnActive {
-  color: var(--accent-primary, #38bdf8);
-  border-bottom-color: var(--accent-primary, #38bdf8);
+  color: var(--accent-primary, #1E40AF);
+  border-bottom-color: var(--accent-primary, #1E40AF);
 }
 
 .body {
@@ -131,7 +131,7 @@
 
 .itemDates {
   font-size: 0.75rem;
-  color: var(--accent-primary, #38bdf8);
+  color: var(--accent-primary, #1E40AF);
 }
 
 .itemActions {
@@ -205,7 +205,7 @@
 }
 
 .input:focus, .textarea:focus {
-  border-color: var(--accent-primary, #38bdf8);
+  border-color: var(--accent-primary, #1E40AF);
 }
 
 .textarea {
@@ -214,7 +214,7 @@
 }
 
 .submitBtn {
-  background: var(--accent-primary, #38bdf8);
+  background: var(--accent-primary, #1E40AF);
   color: #0f172a;
   font-weight: 600;
   font-size: 0.85rem;

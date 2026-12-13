@@ -198,7 +198,7 @@ export function GitHubAuthModal({
               {!clientId ? (
                 <div className={styles.oauthNotice}>
                   <div className={styles.oauthNoticeHeader}>
-                    <Info size={16} color="#60a5fa" />
+                    <Info size={16} color="#1E40AF" />
                     <span>OAuth Not Configured for this Instance</span>
                   </div>
                   <p className={styles.oauthNoticeText}>

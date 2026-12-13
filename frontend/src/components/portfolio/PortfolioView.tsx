@@ -216,7 +216,7 @@ export function PortfolioView({
           <div className={styles.recruiterBanner}>
             <div className={styles.recruiterHeader}>
               <div className={styles.recruiterTitleGroup}>
-                <Zap size={18} color="#38bdf8" />
+                <Zap size={18} color="#1E40AF" />
                 <h3 className={styles.recruiterTitle}>Recruiter Fast Skim · Role Readiness Profile</h3>
               </div>
               <span className="badge badge-accent">15-SECOND EXECUTIVE DIGEST</span>
@@ -229,7 +229,7 @@ export function PortfolioView({
               </div>
               <div className={styles.recruiterMetricCard}>
                 <span className={styles.recruiterMetricLabel}>Empirical Proofs</span>
-                <span className={styles.recruiterMetricValue} style={{ color: "#34d399" }}>
+                <span className={styles.recruiterMetricValue} style={{ color: "#166534" }}>
                   {projects.reduce((acc, p) => acc + (p.claims?.length || 0), 0)} Verified Claims
                 </span>
               </div>

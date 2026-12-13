@@ -374,7 +374,7 @@ export function CareerGraphView({
       .attr("y2", "100%");
     crossGrad.append("stop").attr("offset", "0%").attr("stop-color", "#EC4899");
     crossGrad.append("stop").attr("offset", "50%").attr("stop-color", "#8B5CF6");
-    crossGrad.append("stop").attr("offset", "100%").attr("stop-color", "#38BDF8");
+    crossGrad.append("stop").attr("offset", "100%").attr("stop-color", "#1E40AF");
 
     // Root group for zoom/pan
     const g = svg.append("g").attr("class", "graph-root");

@@ -13,13 +13,21 @@ interface StrataViewProps {
 }
 
 const DOMAIN_PALETTE: Record<string, string> = {
-  "AI / Machine Learning": "#ec4899",
-  "Backend Systems": "#60a5fa",
-  "Distributed Systems": "#8b5cf6",
-  "Full Stack Architecture": "#34d399",
-  "Cloud Infrastructure": "#f59e0b",
-  "Security & DevOps": "#10b981",
-  "Data Engineering": "#06b6d4",
+  "Machine Learning": "#be185d",
+  "AI / ML": "#be185d",
+  "AI / Machine Learning": "#be185d",
+  "Backend Development": "#1E40AF",
+  "Backend Systems": "#1E40AF",
+  "Algorithms / DSA": "#b45309",
+  "Distributed Systems": "#6d28d9",
+  "System Architecture": "#6d28d9",
+  "Web Development": "#166534",
+  "Full Stack Architecture": "#166534",
+  "Data Modeling": "#0e7490",
+  "Cloud Infrastructure": "#d97706",
+  "Cybersecurity": "#991b1b",
+  "Security & DevOps": "#047857",
+  "Data Engineering": "#0e7490",
 };
 
 export function StrataView({
@@ -85,7 +93,7 @@ export function StrataView({
       <div className={styles.headerCard}>
         <div className={styles.titleArea}>
           <h2>
-            <Layers size={20} color="#60a5fa" />
+            <Layers size={20} color="#1E40AF" />
             <span>Career Strata & Geological Depth</span>
           </h2>
           <p className={styles.subtitle}>
@@ -101,7 +109,7 @@ export function StrataView({
           <div key={i} className={styles.digestCard}>
             <div className={styles.digestHeader}>
               <span>{d.title}</span>
-              <Sparkles size={14} color="#60a5fa" />
+              <Sparkles size={14} color="#1E40AF" />
             </div>
             <p className={styles.digestBody}>{d.body}</p>
           </div>
@@ -128,8 +136,8 @@ export function StrataView({
       <div className={styles.strataCore}>
         <div className={styles.strataHeader}>
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-            <TrendingUp size={16} color="#34d399" />
-            <h3 style={{ fontSize: "1rem", fontWeight: 600, color: "#ffffff", margin: 0 }}>
+            <TrendingUp size={16} color="#166534" />
+            <h3 style={{ fontSize: "1rem", fontWeight: 700, color: "#0f172a", margin: 0 }}>
               Stratigraphic Profile (Core Sample)
             </h3>
           </div>
@@ -139,7 +147,7 @@ export function StrataView({
               <span>AI / ML</span>
             </div>
             <div className={styles.legendItem}>
-              <div className={styles.legendColor} style={{ background: "#60a5fa" }} />
+              <div className={styles.legendColor} style={{ background: "#1E40AF" }} />
               <span>Backend</span>
             </div>
             <div className={styles.legendItem}>
@@ -147,7 +155,7 @@ export function StrataView({
               <span>Distributed</span>
             </div>
             <div className={styles.legendItem}>
-              <div className={styles.legendColor} style={{ background: "#34d399" }} />
+              <div className={styles.legendColor} style={{ background: "#166534" }} />
               <span>Full Stack</span>
             </div>
           </div>
@@ -157,17 +165,22 @@ export function StrataView({
           {domainProgress.map((dp, idx) => {
             const domainId = dp.domain?.id || `dom-${idx}`;
             const name = dp.domain?.name || "Domain";
-            const color = DOMAIN_PALETTE[name] || "#60a5fa";
+            const color = DOMAIN_PALETTE[name] || "#1E40AF";
             const percent = Math.round(dp.exposure_score * 100);
             const isSelected = selectedDomainId === domainId;
-            const domainSkills = skillProgress.filter((s) => s.skill?.category === name);
+            const domainProjects = projects.filter((p) =>
+              p.domains?.some((d) => d.id === dp.domain?.id || d.name === name)
+            );
+            const domainSkillNames = Array.from(
+              new Set(domainProjects.flatMap((p) => (p.skills || []).map((s) => s.name)))
+            );
 
             return (
               <div
                 key={dp.id || domainId}
                 className={`${styles.layerCard} ${isSelected ? styles.layerCardActive : ""}`}
                 style={{
-                  background: `linear-gradient(90deg, ${color}15 0%, rgba(22, 25, 34, 0.95) 100%)`,
+                  background: `linear-gradient(90deg, ${color}14 0%, #ffffff 100%)`,
                   borderLeft: `4px solid ${color}`,
                 }}
                 onClick={() => {
@@ -191,8 +204,8 @@ export function StrataView({
                 </div>
 
                 <div className={styles.layerMeta}>
-                  <span>Exposure: {percent}%</span>
-                  <span>{domainSkills.length} Verified Skills Attached</span>
+                  <span>Exposure: {percent}% · {domainProjects.length} Repositories</span>
+                  <span>{domainSkillNames.length} Verified Skills Attached</span>
                 </div>
               </div>
             );
@@ -202,11 +215,11 @@ export function StrataView({
         {selectedDomainData && (
           <div className={styles.coreDetailCard}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <h4 style={{ color: "#ffffff", fontSize: "0.95rem", margin: 0, display: "flex", alignItems: "center", gap: "0.4rem" }}>
-                <ShieldCheck size={16} color="#34d399" />
+              <h4 style={{ color: "#0f172a", fontSize: "0.95rem", margin: 0, display: "flex", alignItems: "center", gap: "0.4rem" }}>
+                <ShieldCheck size={16} color="#166534" />
                 <span>Layer Analysis: {selectedDomainData.domain?.name}</span>
               </h4>
-              <span style={{ fontSize: "0.75rem", color: "#94a3b8" }}>
+              <span style={{ fontSize: "0.75rem", color: "#475569" }}>
                 Updated: {selectedDomainData.last_active ? new Date(selectedDomainData.last_active).toLocaleDateString() : "Active"}
               </span>
             </div>

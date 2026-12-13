@@ -48,6 +48,8 @@ import {
   Award,
   ExternalLink,
   Palette,
+  ThumbsUp,
+  ThumbsDown,
 } from "lucide-react";
 
 interface ResumeViewProps {
@@ -124,6 +126,26 @@ export function ResumeView({
   const [isImprovingSummary, setIsImprovingSummary] = useState(false);
   const [saveFeedback, setSaveFeedback] = useState<"idle" | "saved" | "error">("idle");
   const [saveErrorMessage, setSaveErrorMessage] = useState("");
+  const [learningFeedback, setLearningFeedback] = useState<string>("");
+
+  const handleLearningFeedback = async (signal: "accepted" | "rejected") => {
+    try {
+      const res = await apiFetch("/learning/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          entity_key: `role:${selectedRole}`,
+          signal,
+        }),
+      });
+      if (res.ok) {
+        setLearningFeedback(signal === "accepted" ? "Boosted" : "Demoted");
+        setTimeout(() => setLearningFeedback(""), 3000);
+      }
+    } catch {
+      // ignore transient network errors
+    }
+  };
 
   const handleAutoGenerate = async () => {
     try {
@@ -327,7 +349,7 @@ export function ResumeView({
             {isAutoGenerating ? (
               <Loader2 size={13} className="animate-spin" />
             ) : (
-              <Sparkles size={13} color="#38bdf8" />
+              <Sparkles size={13} color="#1E40AF" />
             )}
             <span>Auto-Generate Featured</span>
           </button>
@@ -348,6 +370,32 @@ export function ResumeView({
             <Palette size={14} color="#0284c7" />
             <span>Format & Style ({resumeFormat === "ats_clean" ? "ATS Clean" : personality})</span>
           </button>
+
+          <div style={{ display: "flex", alignItems: "center", gap: "0.25rem" }}>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              style={{ display: "flex", alignItems: "center", gap: "0.25rem", padding: "0.4rem 0.6rem" }}
+              onClick={() => handleLearningFeedback("accepted")}
+              title={`Reinforce ${selectedRole} ranking in Career Graph continuous learning`}
+            >
+              <ThumbsUp size={13} color="#166534" />
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              style={{ display: "flex", alignItems: "center", gap: "0.25rem", padding: "0.4rem 0.6rem" }}
+              onClick={() => handleLearningFeedback("rejected")}
+              title={`Demote ${selectedRole} ranking in Career Graph continuous learning`}
+            >
+              <ThumbsDown size={13} color="#991B1B" />
+            </button>
+            {learningFeedback && (
+              <span style={{ fontSize: "0.75rem", fontWeight: 600, color: "#166534", marginLeft: "0.2rem" }}>
+                {learningFeedback}
+              </span>
+            )}
+          </div>
         </div>
 
         <div className={styles.actionsGroup}>
@@ -385,7 +433,7 @@ export function ResumeView({
               {saveFeedback === "saved" && (
                 <span
                   style={{
-                    color: "#34d399",
+                    color: "#166534",
                     fontSize: "0.8rem",
                     fontWeight: 600,
                     display: "flex",
@@ -500,7 +548,7 @@ export function ResumeView({
         </div>
       ) : loading && !blocksRep ? (
         <div style={{ display: "flex", justifyContent: "center", padding: "4rem 0" }}>
-          <Loader2 size={28} className="animate-spin" color="#60a5fa" />
+          <Loader2 size={28} className="animate-spin" color="#1E40AF" />
         </div>
       ) : (
         <AnimatePresence mode="wait">

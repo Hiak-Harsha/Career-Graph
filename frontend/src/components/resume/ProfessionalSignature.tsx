@@ -22,7 +22,7 @@ export function ProfessionalSignature({
     <div className={styles.container} aria-label="Professional Graph Signature">
       <div className={styles.header}>
         <div className={styles.titleGroup}>
-          <Sparkles size={14} color="#60a5fa" />
+          <Sparkles size={14} color="#1E40AF" />
           <h4 className={styles.title}>Professional Graph Signature</h4>
         </div>
         {projectStyle && (

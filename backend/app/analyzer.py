@@ -745,7 +745,7 @@ def sync_github_project(db: Session, user: User, repo_data: Dict[str, Any], deta
     cached = False
     ai_res = {}
     
-    if project and project.sync_hash == current_hash:
+    if project and project.sync_hash == current_hash and len(project.domains) > 0:
         print(f"Project '{repo_data['name']}' has not changed (hash matches: {current_hash}). Skipping LLM calls.")
         cached = True
     else:

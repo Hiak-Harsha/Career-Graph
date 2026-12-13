@@ -206,5 +206,14 @@ npm run build       # Next.js Turbopack production build succeeds
 
 ---
 
+## ✨ Production Upgrades (`v1.0.0`)
+
+- **README-Aware AI/ML & Domain Extraction (`backend/app/analyzer.py`)**: Parses repository READMEs, file trees, and languages to accurately detect `AI / ML`, `Machine Learning`, `Data Modeling`, `PyTorch`, `Scikit-Learn`, `TensorFlow`, `NLP`, `Computer Vision`, `FastAPI`, `React`, `Next.js`, `PostgreSQL`, `SQLAlchemy`, and `Docker` while filtering noisy template extensions.
+- **Continuous Learning Feedback Loop (`backend/app/intelligence/learning_loop.py`)**: `POST /api/learning/feedback` and `GET /api/learning/status` (wired directly to `👍`/`👎` controls in the Resume toolbar) continuously adapt role-fit and claim rankings.
+- **JSON Resume, Markdown & Skill-Gap Exports (`backend/app/services/export_service.py`)**: Export `/api/portfolio/export/json-resume`, `/api/portfolio/export/markdown`, and actionable upgrade roadmaps via `GET /api/recruiter/skill-gap`.
+- **Editorial Light UI, Stratified Career Graph & Strata View**: High-contrast warm editorial paper theme with stratified topological layout (`CareerGraphView`), accurate domain skill counts in `StrataView`, and `ATS Clean` / `Featured` resume templates.
+
+---
+
 ## 📄 License
 MIT License. Built for engineers seeking authentic, evidence-backed representation.

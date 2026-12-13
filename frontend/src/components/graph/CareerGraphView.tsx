@@ -108,7 +108,7 @@ export function CareerGraphView({
           name: dp.domain.name,
           type: "domain",
           radius,
-          color: "#3B82F6",
+          color: "#2D5A7B",
           data: dp,
           evidenceCount: Math.round((dp.evidence_score ?? 0.5) * 10),
           level: dp.current_level,
@@ -133,7 +133,7 @@ export function CareerGraphView({
           name: sp.skill.name,
           type: "skill",
           radius,
-          color: "#10B981",
+          color: "#15803D",
           data: sp,
           evidenceCount: evCount,
           level: sp.current_level,
@@ -168,7 +168,7 @@ export function CareerGraphView({
           name: proj.title,
           type: "project",
           radius,
-          color: proj.status === "COMPLETED" ? "#10B981" : "#F59E0B",
+          color: isCrossDomain ? "#7C3AED" : "#D97706",
           data: proj,
           evidenceCount: proj.claims?.length ?? 0,
           level: proj.status,
@@ -412,11 +412,18 @@ export function CareerGraphView({
           .distance((d) => (d.isCrossDomain ? 160 : d.kind === "project-domain" ? 130 : 85))
           .strength((d) => (d.isCrossDomain ? 0.25 : 0.45))
       )
-      .force("charge", d3.forceManyBody().strength(-420))
+      .force("charge", d3.forceManyBody().strength(-360))
       .force("center", d3.forceCenter(width / 2, height / 2))
       .force(
+        "y",
+        d3.forceY<GraphNode>((d) =>
+          d.type === "domain" ? height * 0.22 : d.type === "project" ? height * 0.52 : height * 0.80
+        ).strength(0.28)
+      )
+      .force("x", d3.forceX<GraphNode>(width / 2).strength(0.06))
+      .force(
         "collide",
-        d3.forceCollide<GraphNode>().radius((d) => d.radius + 24)
+        d3.forceCollide<GraphNode>().radius((d) => d.radius + 26)
       );
 
     // Render links with animated flowing dash patterns
@@ -497,14 +504,22 @@ export function CareerGraphView({
       .attr("stroke-width", 2)
       .attr("filter", "url(#glow)");
 
-    // 4. Node main solid circle with dark center
+    // 4. Node main solid circle with type-tinted editorial fill
     nodeGroup
       .append("circle")
       .attr("class", "main-circle")
       .attr("r", (d) => d.radius)
-      .attr("fill", "#0B1120")
+      .attr("fill", (d) =>
+        d.type === "domain"
+          ? "#EFF6FF"
+          : d.type === "skill"
+          ? "#F0FDF4"
+          : d.isCrossDomain
+          ? "#F5F3FF"
+          : "#FFFBEB"
+      )
       .attr("stroke", (d) => d.color)
-      .attr("stroke-width", (d) => (d.type === "domain" ? 3 : 2));
+      .attr("stroke-width", (d) => (d.type === "domain" ? 3 : 2.2));
 
     // 5. Node inner core badge/dot
     nodeGroup
@@ -512,20 +527,20 @@ export function CareerGraphView({
       .attr("r", (d) => (d.type === "domain" ? 7 : 4.5))
       .attr("fill", (d) => d.color);
 
-    // 6. Node text labels with high-contrast outline
+    // 6. Node text labels with high-contrast editorial ink & paper halo
     nodeGroup
       .append("text")
-      .text((d) => (d.name.length > 20 ? `${d.name.slice(0, 18)}…` : d.name))
-      .attr("y", (d) => d.radius + 15)
+      .text((d) => (d.name.length > 22 ? `${d.name.slice(0, 20)}…` : d.name))
+      .attr("y", (d) => d.radius + 16)
       .attr("text-anchor", "middle")
-      .attr("fill", "#F1F5F9")
-      .attr("font-size", "11px")
-      .attr("font-weight", "600")
-      .attr("font-family", "var(--font-display, sans-serif)")
+      .attr("fill", "#1C1B19")
+      .attr("font-size", (d) => (d.type === "domain" ? "12px" : "11px"))
+      .attr("font-weight", (d) => (d.type === "domain" ? "700" : "600"))
+      .attr("font-family", "var(--font-body, sans-serif)")
       .attr("pointer-events", "none")
       .attr("paint-order", "stroke")
-      .attr("stroke", "#060A12")
-      .attr("stroke-width", "3.5px")
+      .attr("stroke", "#FAF8F4")
+      .attr("stroke-width", "4px")
       .attr("stroke-linecap", "round")
       .attr("stroke-linejoin", "round");
 

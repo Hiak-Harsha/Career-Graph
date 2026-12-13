@@ -854,6 +854,13 @@ def sync_github_project(db: Session, user: User, repo_data: Dict[str, Any], deta
     user_id_str = str(user.id)
 
     # 3. Only rewrite AI Skills / Domains if we had a cache miss
+    if cached and auto_confirm:
+        db.execute(
+            project_domains.update().where(
+                project_domains.c.project_id == project.id,
+                project_domains.c.status != "user_confirmed",
+            ).values(status="user_confirmed")
+        )
     if not cached:
         # A. Domains processing
         # Keep existing user_confirmed domains! Only clear system / ai_suggested ones

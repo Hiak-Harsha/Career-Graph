@@ -96,55 +96,65 @@ async def fetch_github_repo_details(access_token: str, owner: str, repo_name: st
         headers["Authorization"] = f"Bearer {access_token}"
 
     
-    async with httpx.AsyncClient() as client:
+    readme_content = ""
+    languages: Dict[str, Any] = {}
+    commits: List[Dict[str, Any]] = []
+    files: List[str] = []
+
+    async with httpx.AsyncClient(timeout=10.0) as client:
         # Fetch README
-        readme_content = ""
-        readme_url = f"https://api.github.com/repos/{owner}/{repo_name}/readme"
-        res_readme = await client.get(readme_url, headers=headers)
-        if res_readme.status_code == 200:
-            readme_data = res_readme.json()
-            import base64
-            try:
-                readme_content = base64.b64decode(readme_data.get("content", "")).decode("utf-8")
-            except Exception:
-                readme_content = ""
+        try:
+            readme_url = f"https://api.github.com/repos/{owner}/{repo_name}/readme"
+            res_readme = await client.get(readme_url, headers=headers)
+            if res_readme.status_code == 200:
+                readme_data = res_readme.json()
+                import base64
+                readme_content = base64.b64decode(readme_data.get("content", "")).decode("utf-8", errors="ignore")
+        except Exception:
+            pass
 
         # Fetch Languages
-        languages = {}
-        langs_url = f"https://api.github.com/repos/{owner}/{repo_name}/languages"
-        res_langs = await client.get(langs_url, headers=headers)
-        if res_langs.status_code == 200:
-            languages = res_langs.json()
+        try:
+            langs_url = f"https://api.github.com/repos/{owner}/{repo_name}/languages"
+            res_langs = await client.get(langs_url, headers=headers)
+            if res_langs.status_code == 200:
+                languages = res_langs.json()
+        except Exception:
+            pass
 
         # Fetch recent commits (last 10)
-        commits = []
-        commits_url = f"https://api.github.com/repos/{owner}/{repo_name}/commits?per_page=10"
-        res_commits = await client.get(commits_url, headers=headers)
-        if res_commits.status_code == 200:
-            commits_data = res_commits.json()
-            for c in commits_data:
-                commits.append({
-                    "sha": c.get("sha"),
-                    "message": c.get("commit", {}).get("message"),
-                    "author": c.get("commit", {}).get("author", {}).get("name"),
-                    "date": c.get("commit", {}).get("author", {}).get("date")
-                })
+        try:
+            commits_url = f"https://api.github.com/repos/{owner}/{repo_name}/commits?per_page=10"
+            res_commits = await client.get(commits_url, headers=headers)
+            if res_commits.status_code == 200:
+                commits_data = res_commits.json()
+                for c in commits_data:
+                    commits.append({
+                        "sha": c.get("sha"),
+                        "message": c.get("commit", {}).get("message"),
+                        "author": c.get("commit", {}).get("author", {}).get("name"),
+                        "date": c.get("commit", {}).get("author", {}).get("date")
+                    })
+        except Exception:
+            pass
 
         # Fetch contents/file structure (recursive file listing up to 50 files)
-        files = []
-        tree_url = f"https://api.github.com/repos/{owner}/{repo_name}/git/trees/main?recursive=1"
-        res_tree = await client.get(tree_url, headers=headers)
-        if res_tree.status_code != 200:
-            tree_url = f"https://api.github.com/repos/{owner}/{repo_name}/git/trees/master?recursive=1"
+        try:
+            tree_url = f"https://api.github.com/repos/{owner}/{repo_name}/git/trees/main?recursive=1"
             res_tree = await client.get(tree_url, headers=headers)
-            
-        if res_tree.status_code == 200:
-            tree_data = res_tree.json()
-            for file_entry in tree_data.get("tree", []):
-                if file_entry.get("type") == "blob":
-                    files.append(file_entry.get("path"))
-                    if len(files) >= 50:
-                        break
+            if res_tree.status_code != 200:
+                tree_url = f"https://api.github.com/repos/{owner}/{repo_name}/git/trees/master?recursive=1"
+                res_tree = await client.get(tree_url, headers=headers)
+
+            if res_tree.status_code == 200:
+                tree_data = res_tree.json()
+                for file_entry in tree_data.get("tree", []):
+                    if file_entry.get("type") == "blob":
+                        files.append(file_entry.get("path"))
+                        if len(files) >= 50:
+                            break
+        except Exception:
+            pass
 
     return {
         "readme": readme_content,

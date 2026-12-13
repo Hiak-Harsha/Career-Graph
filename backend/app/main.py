@@ -231,9 +231,21 @@ async def sync_github(current_user: User = Depends(get_current_user), db: Sessio
     repos = await fetch_github_repos(raw_token, current_user.github_username)
     
     synced_projects = []
-    for repo in repos:
+    for idx, repo in enumerate(repos):
+        if repo.get("fork"):
+            continue
         owner_name = current_user.github_username or repo.get("owner", {}).get("login")
-        details = await fetch_github_repo_details(raw_token, owner_name, repo["name"])
+        # Without a PAT, GitHub API allows 60 req/hr; fetch deep details for top 10 repos and metadata for the rest.
+        if raw_token or idx < 10:
+            details = await fetch_github_repo_details(raw_token, owner_name, repo["name"])
+        else:
+            lang = repo.get("language")
+            details = {
+                "readme": repo.get("description") or "",
+                "languages": {lang: 1000} if lang else {},
+                "commits": [],
+                "files": [],
+            }
         proj = sync_github_project(db, current_user, repo, details)
         title_str = (proj.title if proj else None) or repo.get("name") or "Repository"
         synced_projects.append(title_str)

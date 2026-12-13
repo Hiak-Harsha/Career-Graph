@@ -243,12 +243,12 @@ async def sync_github(current_user: User = Depends(get_current_user), db: Sessio
         if gh_html:
             existing_gh = db.query(SocialLink).filter(SocialLink.user_id == current_user.id, SocialLink.platform == "GitHub").first()
             if not existing_gh:
-                db.add(SocialLink(user_id=current_user.id, platform="GitHub", url=gh_html, display_text=f"@{current_user.github_username or gh_profile.get('login', '')}"))
+                db.add(SocialLink(user_id=current_user.id, platform="GitHub", url=gh_html))
         blog_url = (gh_profile.get("blog") or "").strip()
         if blog_url and blog_url.startswith(("http://", "https://")):
             existing_web = db.query(SocialLink).filter(SocialLink.user_id == current_user.id, SocialLink.platform == "Website").first()
             if not existing_web:
-                db.add(SocialLink(user_id=current_user.id, platform="Website", url=blog_url, display_text="Portfolio / Website"))
+                db.add(SocialLink(user_id=current_user.id, platform="Website", url=blog_url))
         db.commit()
 
     repos = await fetch_github_repos(raw_token, current_user.github_username)

@@ -113,32 +113,34 @@ export default function PublicPortfolioPage() {
   }
 
   return (
-    <div style={{ minHeight: "100vh", background: "var(--surface-base, #0b1120)", color: "var(--text-primary, #f8fafc)" }}>
+    <div style={{ minHeight: "100vh", background: "#FAF8F4", color: "#0F172A" }}>
       {/* Top Banner Navigation */}
       <nav
         style={{
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
-          padding: "14px 28px",
-          borderBottom: "1px solid var(--border-subtle, #334155)",
-          background: "rgba(15, 23, 42, 0.8)",
+          flexWrap: "wrap",
+          gap: 12,
+          padding: "12px 28px",
+          borderBottom: "1px solid #E2DDD3",
+          background: "rgba(250, 248, 244, 0.92)",
           backdropFilter: "blur(12px)",
           position: "sticky",
           top: 0,
           zIndex: 100,
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: "1.2rem" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "1.2rem", flexWrap: "wrap" }}>
           <Link
             href="/"
             style={{
               display: "inline-flex",
               alignItems: "center",
               gap: 8,
-              color: "var(--text-primary, #f8fafc)",
+              color: "#0F172A",
               textDecoration: "none",
-              fontWeight: 700,
+              fontWeight: 800,
               fontSize: 14,
             }}
           >
@@ -147,8 +149,8 @@ export default function PublicPortfolioPage() {
                 width: 28,
                 height: 28,
                 borderRadius: 6,
-                background: "var(--accent-primary, #38bdf8)",
-                color: "#0f172a",
+                background: "#0F172A",
+                color: "#FAF8F4",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -160,16 +162,16 @@ export default function PublicPortfolioPage() {
           </Link>
 
           {data && (
-            <div style={{ display: "flex", background: "rgba(30, 41, 59, 0.6)", borderRadius: 6, padding: 3, gap: 2, border: "1px solid var(--border-subtle, #334155)" }}>
+            <div style={{ display: "flex", background: "#EFECE4", borderRadius: 8, padding: 3, gap: 2, border: "1px solid #E2DDD3" }}>
               <button
                 type="button"
                 onClick={() => { setRecruiterSkimMode(false); setPublicTab("portfolio"); }}
                 style={{
-                  background: !recruiterSkimMode && publicTab === "portfolio" ? "var(--accent-primary, #38bdf8)" : "transparent",
-                  color: !recruiterSkimMode && publicTab === "portfolio" ? "#0f172a" : "var(--text-muted, #94a3b8)",
+                  background: !recruiterSkimMode && publicTab === "portfolio" ? "#0F172A" : "transparent",
+                  color: !recruiterSkimMode && publicTab === "portfolio" ? "#FFFFFF" : "#475569",
                   border: "none",
-                  padding: "4px 10px",
-                  borderRadius: 4,
+                  padding: "5px 11px",
+                  borderRadius: 6,
                   fontSize: 12,
                   fontWeight: 600,
                   cursor: "pointer",
@@ -185,11 +187,11 @@ export default function PublicPortfolioPage() {
                 type="button"
                 onClick={() => { setRecruiterSkimMode(false); setPublicTab("graph"); }}
                 style={{
-                  background: !recruiterSkimMode && publicTab === "graph" ? "var(--accent-primary, #38bdf8)" : "transparent",
-                  color: !recruiterSkimMode && publicTab === "graph" ? "#0f172a" : "var(--text-muted, #94a3b8)",
+                  background: !recruiterSkimMode && publicTab === "graph" ? "#0F172A" : "transparent",
+                  color: !recruiterSkimMode && publicTab === "graph" ? "#FFFFFF" : "#475569",
                   border: "none",
-                  padding: "4px 10px",
-                  borderRadius: 4,
+                  padding: "5px 11px",
+                  borderRadius: 6,
                   fontSize: 12,
                   fontWeight: 600,
                   cursor: "pointer",
@@ -205,11 +207,11 @@ export default function PublicPortfolioPage() {
                 type="button"
                 onClick={() => { setRecruiterSkimMode(false); setPublicTab("resume"); }}
                 style={{
-                  background: !recruiterSkimMode && publicTab === "resume" ? "var(--accent-primary, #38bdf8)" : "transparent",
-                  color: !recruiterSkimMode && publicTab === "resume" ? "#0f172a" : "var(--text-muted, #94a3b8)",
+                  background: !recruiterSkimMode && publicTab === "resume" ? "#0F172A" : "transparent",
+                  color: !recruiterSkimMode && publicTab === "resume" ? "#FFFFFF" : "#475569",
                   border: "none",
-                  padding: "4px 10px",
-                  borderRadius: 4,
+                  padding: "5px 11px",
+                  borderRadius: 6,
                   fontSize: 12,
                   fontWeight: 600,
                   cursor: "pointer",
@@ -225,11 +227,11 @@ export default function PublicPortfolioPage() {
                 type="button"
                 onClick={() => setRecruiterSkimMode(true)}
                 style={{
-                  background: recruiterSkimMode ? "var(--accent-primary, #38bdf8)" : "transparent",
-                  color: recruiterSkimMode ? "#0f172a" : "var(--text-muted, #94a3b8)",
+                  background: recruiterSkimMode ? "#1E40AF" : "transparent",
+                  color: recruiterSkimMode ? "#FFFFFF" : "#475569",
                   border: "none",
-                  padding: "4px 10px",
-                  borderRadius: 4,
+                  padding: "5px 11px",
+                  borderRadius: 6,
                   fontSize: 12,
                   fontWeight: 600,
                   cursor: "pointer",
@@ -245,7 +247,7 @@ export default function PublicPortfolioPage() {
           )}
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
           {data && (
             <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
               {(["docx", "latex", "markdown"] as const).map((fmt) => (
@@ -259,9 +261,9 @@ export default function PublicPortfolioPage() {
                     gap: 4,
                     fontSize: 11,
                     fontWeight: 600,
-                    color: "var(--text-primary, #f8fafc)",
-                    background: "rgba(30, 41, 59, 0.7)",
-                    border: "1px solid var(--border-subtle, #334155)",
+                    color: "#0F172A",
+                    background: "#FFFFFF",
+                    border: "1px solid #CBD5E1",
                     borderRadius: 6,
                     padding: "5px 9px",
                     cursor: "pointer",
@@ -283,11 +285,11 @@ export default function PublicPortfolioPage() {
                   gap: 5,
                   fontSize: 12,
                   fontWeight: 700,
-                  color: "#0f172a",
-                  background: "var(--accent-primary, #38bdf8)",
+                  color: "#FFFFFF",
+                  background: "#1E40AF",
                   border: "none",
                   borderRadius: 6,
-                  padding: "6px 11px",
+                  padding: "6px 12px",
                   cursor: "pointer",
                 }}
               >
@@ -305,15 +307,16 @@ export default function PublicPortfolioPage() {
               gap: 6,
               fontSize: 12,
               fontWeight: 600,
-              color: "var(--text-muted, #94a3b8)",
+              color: "#475569",
               textDecoration: "none",
               padding: "6px 12px",
               borderRadius: 6,
-              border: "1px solid var(--border-subtle, #334155)",
+              border: "1px solid #CBD5E1",
+              background: "#FFFFFF",
             }}
           >
             <ArrowLeft size={12} />
-            <span>Open Career Graph App</span>
+            <span>Workspace</span>
           </Link>
         </div>
       </nav>
@@ -422,14 +425,15 @@ export default function PublicPortfolioPage() {
           <div style={{ maxWidth: 840, margin: "2rem auto", padding: "0 1.5rem" }}>
             <div
               style={{
-                background: "rgba(15, 23, 42, 0.7)",
-                border: "1px solid var(--border-subtle, #334155)",
+                background: "#FFFFFF",
+                color: "#0F172A",
+                border: "1px solid #E2DDD3",
                 borderRadius: 12,
                 padding: "2rem",
                 display: "flex",
                 flexDirection: "column",
                 gap: "1.5rem",
-                boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.3)",
+                boxShadow: "0 10px 25px -5px rgba(15, 23, 42, 0.08)",
               }}
             >
               {/* Header */}
@@ -591,13 +595,14 @@ export default function PublicPortfolioPage() {
         >
           <div
             style={{
-              background: "#0f172a",
-              color: "#f8fafc",
-              border: "1px solid #334155",
+              background: "#FFFFFF",
+              color: "#0F172A",
+              border: "1px solid #E2DDD3",
               borderRadius: 12,
               width: "100%",
               maxWidth: 480,
               padding: 24,
+              boxShadow: "0 20px 50px rgba(15, 23, 42, 0.18)",
             }}
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
@@ -607,13 +612,13 @@ export default function PublicPortfolioPage() {
               <button
                 type="button"
                 onClick={() => setShowConnectModal(false)}
-                style={{ background: "transparent", border: "none", color: "#94a3b8", cursor: "pointer" }}
+                style={{ background: "transparent", border: "none", color: "#64748B", cursor: "pointer" }}
               >
                 <X size={18} />
               </button>
             </div>
             {connectSent ? (
-              <div style={{ padding: 16, borderRadius: 8, background: "rgba(16, 185, 129, 0.15)", color: "#34d399", fontSize: 14 }}>
+              <div style={{ padding: 16, borderRadius: 8, background: "#ECFDF5", color: "#15803D", fontSize: 14 }}>
                 Your connection request has been sent! {data?.profile?.name || "The candidate"} will see it in their Career Graph Inbox.
               </div>
             ) : (
@@ -624,7 +629,7 @@ export default function PublicPortfolioPage() {
                   placeholder="Your Name"
                   value={connectName}
                   onChange={(e) => setConnectName(e.target.value)}
-                  style={{ padding: "9px 11px", borderRadius: 6, border: "1px solid #334155", background: "#0b1120", color: "#f8fafc", fontSize: 13 }}
+                  style={{ padding: "9px 11px", borderRadius: 6, border: "1px solid #CBD5E1", background: "#FAF8F4", color: "#0F172A", fontSize: 13 }}
                 />
                 <input
                   type="email"
@@ -632,14 +637,14 @@ export default function PublicPortfolioPage() {
                   placeholder="Your Work Email"
                   value={connectEmail}
                   onChange={(e) => setConnectEmail(e.target.value)}
-                  style={{ padding: "9px 11px", borderRadius: 6, border: "1px solid #334155", background: "#0b1120", color: "#f8fafc", fontSize: 13 }}
+                  style={{ padding: "9px 11px", borderRadius: 6, border: "1px solid #CBD5E1", background: "#FAF8F4", color: "#0F172A", fontSize: 13 }}
                 />
                 <input
                   type="text"
                   placeholder="Organization / Company"
                   value={connectOrg}
                   onChange={(e) => setConnectOrg(e.target.value)}
-                  style={{ padding: "9px 11px", borderRadius: 6, border: "1px solid #334155", background: "#0b1120", color: "#f8fafc", fontSize: 13 }}
+                  style={{ padding: "9px 11px", borderRadius: 6, border: "1px solid #CBD5E1", background: "#FAF8F4", color: "#0F172A", fontSize: 13 }}
                 />
                 <textarea
                   rows={3}
@@ -647,12 +652,12 @@ export default function PublicPortfolioPage() {
                   placeholder="Role details or interview invitation..."
                   value={connectMsg}
                   onChange={(e) => setConnectMsg(e.target.value)}
-                  style={{ padding: "9px 11px", borderRadius: 6, border: "1px solid #334155", background: "#0b1120", color: "#f8fafc", fontSize: 13 }}
+                  style={{ padding: "9px 11px", borderRadius: 6, border: "1px solid #CBD5E1", background: "#FAF8F4", color: "#0F172A", fontSize: 13 }}
                 />
                 <button
                   type="submit"
                   disabled={connectSending}
-                  style={{ padding: "9px 14px", borderRadius: 6, border: "none", background: "#38bdf8", color: "#0f172a", fontWeight: 700, fontSize: 13, cursor: "pointer" }}
+                  style={{ padding: "9px 14px", borderRadius: 6, border: "none", background: "#1E40AF", color: "#FFFFFF", fontWeight: 700, fontSize: 13, cursor: "pointer" }}
                 >
                   {connectSending ? "Sending..." : "Send Opportunity Request"}
                 </button>

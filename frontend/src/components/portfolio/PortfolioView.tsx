@@ -46,6 +46,7 @@ export function PortfolioView({
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [caseStudyProject, setCaseStudyProject] = useState<Project | null>(null);
   const [selectedDomainFilter, setSelectedDomainFilter] = useState<string>("ALL");
+  const [showAllProjects, setShowAllProjects] = useState(false);
   const [isRecruiterMode, setIsRecruiterMode] = useState(() => {
     if (typeof window === "undefined") return false;
     return new URLSearchParams(window.location.search).get("mode") === "recruiter";
@@ -346,7 +347,7 @@ export function PortfolioView({
         </div>
 
         <div className={styles.caseStudiesList}>
-          {filteredProjects.map((proj) => {
+          {(showAllProjects || selectedDomainFilter !== "ALL" ? filteredProjects : filteredProjects.slice(0, 6)).map((proj) => {
             const projectClaims = proj.claims || [];
 
             return (
@@ -431,6 +432,27 @@ export function PortfolioView({
             );
           })}
         </div>
+
+        {selectedDomainFilter === "ALL" && filteredProjects.length > 6 && (
+          <div style={{ display: "flex", justifyContent: "center", marginTop: "1rem" }}>
+            <button
+              type="button"
+              onClick={() => setShowAllProjects(!showAllProjects)}
+              style={{
+                padding: "8px 18px",
+                borderRadius: 999,
+                border: "1px solid var(--border-subtle, #cbd5e1)",
+                background: "#FFFFFF",
+                color: "#0F172A",
+                fontSize: "0.85rem",
+                fontWeight: 600,
+                cursor: "pointer",
+              }}
+            >
+              {showAllProjects ? "Show Top 6 Featured Projects" : `Show All ${filteredProjects.length} Verified Projects`}
+            </button>
+          </div>
+        )}
       </section>
 
       {/* Work Experience */}

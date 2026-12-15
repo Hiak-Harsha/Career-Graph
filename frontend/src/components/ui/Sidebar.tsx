@@ -20,7 +20,11 @@ import {
   Menu,
   X,
   Layers,
+  Building2,
+  Users,
+  ExternalLink,
 } from "lucide-react";
+import Link from "next/link";
 import { GithubIcon } from "./icons/GithubIcon";
 import { motion } from "framer-motion";
 import { staggerContainer, staggerItem } from "../../lib/motion";
@@ -217,6 +221,33 @@ export function Sidebar({
 
         {/* Footer actions */}
         <div className={styles.footer}>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, marginBottom: 4 }}>
+            <Link
+              href="/talent"
+              className={`btn btn-ghost ${styles.footerBtn}`}
+              style={{ textDecoration: "none", fontSize: 11, justifyContent: "center" }}
+            >
+              <Users size={12} />
+              <span>Talent</span>
+            </Link>
+            <Link
+              href="/recruiters"
+              className={`btn btn-ghost ${styles.footerBtn}`}
+              style={{ textDecoration: "none", fontSize: 11, justifyContent: "center" }}
+            >
+              <Building2 size={12} />
+              <span>Recruiters</span>
+            </Link>
+          </div>
+          <Link
+            href={`/p/${encodeURIComponent(profile?.github_username || profile?.id || "demo")}`}
+            target="_blank"
+            className={`btn btn-ghost ${styles.footerBtn}`}
+            style={{ textDecoration: "none", fontSize: 12, marginBottom: 4 }}
+          >
+            <ExternalLink size={13} />
+            <span>Open Public Link</span>
+          </Link>
           <button
             type="button"
             className={`btn btn-secondary ${styles.footerBtn}`}

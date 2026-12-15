@@ -3,9 +3,11 @@
 import React, { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { API_BASE } from "../../../config";
-import type { PortfolioData, RecruiterMatch, ShareLinkItem, ShareLinkPublicPayload } from "../../../types";
+import type { PortfolioData, RecruiterMatch, ResumeData, ShareLinkItem, ShareLinkPublicPayload } from "../../../types";
 import { PortfolioView } from "../../../components/portfolio/PortfolioView";
-import { Network, Loader2, ArrowLeft, Zap, Globe, ShieldCheck, ExternalLink, Code2, ArrowRight, Download, Target, Send, X } from "lucide-react";
+import { SequentialCareerSpine } from "../../../components/graph/SequentialCareerSpine";
+import { AtsCleanResumeView } from "../../../components/resume/AtsCleanResumeView";
+import { Network, Loader2, ArrowLeft, Zap, Globe, ShieldCheck, ExternalLink, Code2, ArrowRight, Download, Target, Send, X, FileText, GitBranch } from "lucide-react";
 import Link from "next/link";
 
 export default function PublicPortfolioPage() {
@@ -17,6 +19,7 @@ export default function PublicPortfolioPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [recruiterSkimMode, setRecruiterSkimMode] = useState(false);
+  const [publicTab, setPublicTab] = useState<"portfolio" | "graph" | "resume">("portfolio");
   const [showConnectModal, setShowConnectModal] = useState(false);
   const [connectName, setConnectName] = useState("");
   const [connectEmail, setConnectEmail] = useState("");
@@ -160,10 +163,10 @@ export default function PublicPortfolioPage() {
             <div style={{ display: "flex", background: "rgba(30, 41, 59, 0.6)", borderRadius: 6, padding: 3, gap: 2, border: "1px solid var(--border-subtle, #334155)" }}>
               <button
                 type="button"
-                onClick={() => setRecruiterSkimMode(false)}
+                onClick={() => { setRecruiterSkimMode(false); setPublicTab("portfolio"); }}
                 style={{
-                  background: !recruiterSkimMode ? "var(--accent-primary, #38bdf8)" : "transparent",
-                  color: !recruiterSkimMode ? "#0f172a" : "var(--text-muted, #94a3b8)",
+                  background: !recruiterSkimMode && publicTab === "portfolio" ? "var(--accent-primary, #38bdf8)" : "transparent",
+                  color: !recruiterSkimMode && publicTab === "portfolio" ? "#0f172a" : "var(--text-muted, #94a3b8)",
                   border: "none",
                   padding: "4px 10px",
                   borderRadius: 4,
@@ -173,11 +176,50 @@ export default function PublicPortfolioPage() {
                   display: "flex",
                   alignItems: "center",
                   gap: 4,
-                  transition: "all 0.2s ease",
                 }}
               >
                 <Globe size={12} />
-                <span>Full Portfolio</span>
+                <span>Portfolio</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => { setRecruiterSkimMode(false); setPublicTab("graph"); }}
+                style={{
+                  background: !recruiterSkimMode && publicTab === "graph" ? "var(--accent-primary, #38bdf8)" : "transparent",
+                  color: !recruiterSkimMode && publicTab === "graph" ? "#0f172a" : "var(--text-muted, #94a3b8)",
+                  border: "none",
+                  padding: "4px 10px",
+                  borderRadius: 4,
+                  fontSize: 12,
+                  fontWeight: 600,
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 4,
+                }}
+              >
+                <GitBranch size={12} />
+                <span>Career Graph</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => { setRecruiterSkimMode(false); setPublicTab("resume"); }}
+                style={{
+                  background: !recruiterSkimMode && publicTab === "resume" ? "var(--accent-primary, #38bdf8)" : "transparent",
+                  color: !recruiterSkimMode && publicTab === "resume" ? "#0f172a" : "var(--text-muted, #94a3b8)",
+                  border: "none",
+                  padding: "4px 10px",
+                  borderRadius: 4,
+                  fontSize: 12,
+                  fontWeight: 600,
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 4,
+                }}
+              >
+                <FileText size={12} />
+                <span>Resume</span>
               </button>
               <button
                 type="button"
@@ -194,11 +236,10 @@ export default function PublicPortfolioPage() {
                   display: "flex",
                   alignItems: "center",
                   gap: 4,
-                  transition: "all 0.2s ease",
                 }}
               >
                 <Zap size={12} />
-                <span>15s Recruiter Skim</span>
+                <span>15s Skim</span>
               </button>
             </div>
           )}
@@ -512,6 +553,21 @@ export default function PublicPortfolioPage() {
                   ))}
                 </div>
               </div>
+            </div>
+          </div>
+        ) : publicTab === "graph" ? (
+          <div style={{ maxWidth: 1120, margin: "24px auto", padding: "0 24px" }}>
+            <SequentialCareerSpine projects={data.projects || []} />
+          </div>
+        ) : publicTab === "resume" ? (
+          <div style={{ maxWidth: 920, margin: "24px auto", padding: "0 24px" }}>
+            <div style={{ background: "#ffffff", borderRadius: 12, padding: 24, color: "#0f172a" }}>
+              <AtsCleanResumeView
+                resumeData={{
+                  ...(data.public_resume as unknown as ResumeData),
+                  profile: data.profile,
+                }}
+              />
             </div>
           </div>
         ) : (

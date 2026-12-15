@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState, useMemo, useCallback } from "react";
 import * as d3 from "d3";
 import styles from "./CareerGraphView.module.css";
+import { SequentialCareerSpine } from "./SequentialCareerSpine";
 import type { Project, DomainProgress, SkillProgress } from "../../types";
 import { Plus, Minus, RotateCcw, Network, Play, Pause, SkipBack, SkipForward, History, X, GitCompare, List, Layers, Search, Sparkles } from "lucide-react";
 
@@ -74,9 +75,9 @@ export function CareerGraphView({
   const [tourIndex, setTourIndex] = useState(0);
   const [tourPlaying, setTourPlaying] = useState(true);
   const [tourSpeed, setTourSpeed] = useState<1 | 2>(1);
-  const [viewMode, setViewMode] = useState<"canvas" | "list">(() => {
-    if (typeof window === "undefined") return "canvas";
-    return window.innerWidth < 480 ? "list" : "canvas";
+  const [viewMode, setViewMode] = useState<"spine" | "canvas" | "list">(() => {
+    if (typeof window === "undefined") return "spine";
+    return window.innerWidth < 480 ? "list" : "spine";
   });
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -795,7 +796,9 @@ export function CareerGraphView({
             type="button"
             className={`${styles.replayToggleBtn} ${isReplaying ? styles.replayToggleBtnActive : ""}`}
             onClick={() => {
-              setIsReplaying(!isReplaying);
+              const next = !isReplaying;
+              setIsReplaying(next);
+              if (next) setViewMode("canvas");
               setIsPlaying(false);
               setReplayStep(1);
             }}
@@ -805,15 +808,33 @@ export function CareerGraphView({
             <span>{isReplaying ? "Exit Journey Replay" : "Replay Journey"}</span>
           </button>
 
+          {/* View Mode Switcher: Sequential Spine vs Full Network */}
+          <div className={styles.filterBar} role="group" aria-label="Graph layout mode">
+            <button
+              type="button"
+              className={`${styles.filterBtn} ${viewMode === "spine" ? styles.filterBtnActive : ""}`}
+              onClick={() => setViewMode("spine")}
+            >
+              Sequential Spine
+            </button>
+            <button
+              type="button"
+              className={`${styles.filterBtn} ${viewMode === "canvas" ? styles.filterBtnActive : ""}`}
+              onClick={() => setViewMode("canvas")}
+            >
+              Full Network
+            </button>
+          </div>
+
           {/* View Mode Toggle (Canvas / Mobile List) */}
           <button
             type="button"
             className={styles.mobileViewToggle}
-            onClick={() => setViewMode(viewMode === "canvas" ? "list" : "canvas")}
-            title="Toggle Graph Canvas vs. Mobile List View"
+            onClick={() => setViewMode(viewMode === "list" ? "spine" : "list")}
+            title="Toggle Graph vs. Mobile List View"
           >
-            {viewMode === "canvas" ? <List size={14} /> : <Layers size={14} />}
-            <span>{viewMode === "canvas" ? "List View" : "Canvas Graph"}</span>
+            {viewMode === "list" ? <Layers size={14} /> : <List size={14} />}
+            <span>{viewMode === "list" ? "Graph View" : "List View"}</span>
           </button>
 
           {/* Filter pills */}
@@ -843,6 +864,15 @@ export function CareerGraphView({
           <p className={styles.emptyDesc}>
             Connect your GitHub repositories or load demonstration data to generate your interactive career graph.
           </p>
+        </div>
+      ) : viewMode === "spine" ? (
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          <SequentialCareerSpine projects={projects} onSelectProject={onSelectProject} />
+          <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap", fontSize: 12, color: "#64748B", padding: "0 4px" }}>
+            <span><strong>Domains</strong> (Blue)</span>
+            <span><strong>Skills</strong> (Emerald)</span>
+            <span><strong>Cross-Domain</strong> (Purple)</span>
+          </div>
         </div>
       ) : viewMode === "list" ? (
         /* Mobile / Compact List View Fallback */

@@ -166,8 +166,15 @@ async def github_login(payload: GitHubAuthCode, db: Session = Depends(get_db)):
 
 @app.post("/api/auth/mock", response_model=Token)
 def mock_login(db: Session = Depends(get_db)):
-    """Convenience endpoint to authenticate a local dev mock user."""
-    user = db.query(User).filter(User.email == "madhav@example.com").first()
+    """Convenience endpoint to authenticate a local dev user, preferring an existing connected GitHub account."""
+    user = (
+        db.query(User)
+        .filter(User.email != "madhav@example.com", User.github_username.isnot(None))
+        .order_by(User.updated_at.desc())
+        .first()
+    )
+    if not user:
+        user = db.query(User).filter(User.email == "madhav@example.com").first()
     if not user:
         user = User(
             name="Madhav",
@@ -322,6 +329,20 @@ async def sync_github(current_user: User = Depends(get_current_user), db: Sessio
     update_domain_progress_scores(db, current_user.id)
     update_skill_progress_scores(db, current_user.id)
     save_career_snapshot(db, current_user.id)
+
+    # Refresh headline from real synced domains if still generic or empty
+    if not current_user.headline or current_user.headline == "Full Stack Engineer & AI Systems Architect":
+        top_dps = (
+            db.query(DomainProgress)
+            .filter(DomainProgress.user_id == current_user.id)
+            .order_by(DomainProgress.exposure_score.desc())
+            .limit(2)
+            .all()
+        )
+        dom_names = [dp.domain.name for dp in top_dps if dp.domain]
+        if dom_names:
+            current_user.headline = f"{' & '.join(dom_names)} Engineer"
+            db.commit()
     
     return {
         "status": "success",
@@ -402,6 +423,20 @@ def sync_demo_data(current_user: User = Depends(get_current_user), db: Session =
     update_domain_progress_scores(db, current_user.id)
     update_skill_progress_scores(db, current_user.id)
     save_career_snapshot(db, current_user.id)
+
+    # Refresh headline from real synced domains if still generic or empty
+    if not current_user.headline or current_user.headline == "Full Stack Engineer & AI Systems Architect":
+        top_dps = (
+            db.query(DomainProgress)
+            .filter(DomainProgress.user_id == current_user.id)
+            .order_by(DomainProgress.exposure_score.desc())
+            .limit(2)
+            .all()
+        )
+        dom_names = [dp.domain.name for dp in top_dps if dp.domain]
+        if dom_names:
+            current_user.headline = f"{' & '.join(dom_names)} Engineer"
+            db.commit()
     
     return {"status": "success", "message": "Synced 3 high-quality demo projects to showcase career intelligence features."}
 
@@ -542,6 +577,30 @@ def build_portfolio_payload(user: User, db: Session, public_only: bool = False) 
             "certifications": primary_resume.certifications_json or [],
             "links": primary_resume.links_json or [],
             "updated_at": primary_resume.updated_at.isoformat() if primary_resume.updated_at else None,
+        }
+    else:
+        dyn = build_dynamic_resume_payload(user, user.headline or "Software Engineer", db, variant="ats")
+        public_resume_dict = {
+            "id": None,
+            "title": f"{user.name} — Verified Resume",
+            "target_role": dyn["target_role"],
+            "variant": "ats",
+            "resume_format": "ats_clean",
+            "summary": dyn["summary"],
+            "projects": [
+                {
+                    **proj,
+                    "id": str(proj["id"]),
+                }
+                for proj in dyn["projects"][:6]
+            ],
+            "skills": dyn["skills"],
+            "claims": dyn["claims"],
+            "experience": dyn["experience"],
+            "education": dyn["education"],
+            "certifications": dyn["certifications"],
+            "links": dyn["links"],
+            "updated_at": None,
         }
 
     return {
@@ -726,6 +785,7 @@ def delete_social_link(id: uuid.UUID, current_user: User = Depends(get_current_u
 
 
 def build_dynamic_resume_payload(current_user: User, role: str, db: Session, variant: str = "visual") -> Dict[str, Any]:
+    from backend.app.services.resume_intelligence import _normalize_action_bullet, _group_skills_by_category
     strategy = generate_resume_strategy_for_role(current_user, role, db, "ats_clean" if variant == "ats" else "visual")
     summary = strategy.candidate_positioning
     projects = db.query(Project).filter(Project.user_id == current_user.id).all()
@@ -733,7 +793,7 @@ def build_dynamic_resume_payload(current_user: User, role: str, db: Session, var
 
     scored_projects = []
     for p in projects:
-        score = p.complexity_score or 0.5
+        score = float(p.complexity_score or 0.5)
         confirmed_domains = db.query(Domain).join(project_domains).filter(
             project_domains.c.project_id == p.id,
             project_domains.c.status == "user_confirmed"
@@ -745,21 +805,35 @@ def build_dynamic_resume_payload(current_user: User, role: str, db: Session, var
         
         p_domains_str = " ".join([d.name.lower() for d in confirmed_domains])
         p_skills_str = " ".join([s.name.lower() for s in confirmed_skills])
+        p_text = f"{p.title or ''} {p.description or ''}".lower()
         
         reasons = []
-        if "machine learning" in role_l:
-            if "machine learning" in p_domains_str or "nlp" in p_skills_str or "model" in p_domains_str:
+        if any(k in role_l for k in ("ml", "machine learning", "ai", "data")):
+            if any(k in p_domains_str or k in p_skills_str or k in p_text for k in ("machine learning", "ai", "nlp", "pytorch", "tensorflow", "model", "vision", "rag", "llm")):
                 score += 5.0
-                reasons.append("Matches machine learning modeling & NLP requirements")
-        elif "backend" in role_l:
-            if "backend" in p_domains_str or "api" in p_skills_str:
+                reasons.append("Matches AI/ML modeling & applied intelligence requirements")
+        elif any(k in role_l for k in ("backend", "system", "distributed", "infra")):
+            if any(k in p_domains_str or k in p_skills_str or k in p_text for k in ("backend", "api", "fastapi", "postgresql", "docker", "system", "distributed", "server", "graph")):
                 score += 5.0
                 reasons.append("Demonstrates scalable API & backend systems design")
+        elif "research" in role_l:
+            if any(k in p_domains_str or k in p_text for k in ("research", "algorithm", "optimization", "graph", "quant", "forensic", "paper")):
+                score += 5.0
+                reasons.append("Demonstrates research engineering & algorithmic rigor")
+        elif "full stack" in role_l:
+            if any(k in p_domains_str or k in p_skills_str for k in ("web", "react", "next", "typescript", "fastapi", "backend")):
+                score += 4.5
+                reasons.append("Full-stack architecture across frontend and API layers")
         elif "software" in role_l:
-            if "software engineering" in p_domains_str or "algorithms" in p_domains_str:
+            if "software engineering" in p_domains_str or "algorithms" in p_domains_str or len(confirmed_skills) >= 2:
                 score += 3.0
-                reasons.append("High algorithmic complexity and structured software engineering")
+                reasons.append("Structured software engineering & multi-module implementation")
                 
+        # Boost projects with rich descriptions and verified claims
+        if p.description and len(p.description.strip()) > 30:
+            score += 0.6
+        if p.repository_url:
+            score += 0.3
         scored_projects.append((score, p, reasons))
         
     scored_projects.sort(key=lambda x: x[0], reverse=True)
@@ -775,7 +849,7 @@ def build_dynamic_resume_payload(current_user: User, role: str, db: Session, var
         return (overlap / max(len(w1), len(w2))) >= 0.75
 
     resume_projects = []
-    for _, p, reasons in scored_projects:
+    for idx, (_, p, reasons) in enumerate(scored_projects):
         claims_list = db.query(Claim).filter(
             Claim.project_id == p.id,
             Claim.status == "user_confirmed"
@@ -785,17 +859,23 @@ def build_dynamic_resume_payload(current_user: User, role: str, db: Session, var
             project_skills.c.project_id == p.id,
             project_skills.c.status == "user_confirmed"
         ).all()
+        tech_names = [s.name for s in confirmed_skills[:6]]
+        tech_hint = ", ".join(tech_names[:3]) if tech_names else None
         
         raw_bullets = [c.claim for c in claims_list]
         bullet_points: List[str] = []
 
         for b in raw_bullets:
             if not any(_is_similar_claim_text(b, prev) for prev in seen_bullet_texts):
-                bullet_points.append(b)
-                seen_bullet_texts.append(b)
+                norm = _normalize_action_bullet(b)
+                if norm:
+                    bullet_points.append(norm)
+                    seen_bullet_texts.append(norm)
 
         if not bullet_points and p.description:
-            bullet_points.append(p.description)
+            norm_desc = _normalize_action_bullet(p.description, tech_hint=tech_hint)
+            if norm_desc:
+                bullet_points.append(norm_desc)
 
         evidence_links = []
         for claim in claims_list:
@@ -810,19 +890,23 @@ def build_dynamic_resume_payload(current_user: User, role: str, db: Session, var
             "id": p.id,
             "title": p.title,
             "description": p.description or "",
-            "skills": [s.name for s in confirmed_skills[:5]],
-            "bullet_points": bullet_points,
+            "skills": tech_names,
+            "bullet_points": bullet_points[:4],
             "evidence": evidence_links,
             "evidence_links": evidence_links,
-            "narrative": " • ".join(bullet_points),
+            "narrative": " • ".join(bullet_points[:4]),
             "relevance_reasons": reasons,
             "selected_reasons": reasons,
-            "included": True,
-            "custom_bullets": bullet_points
+            "included": idx < 5,  # Top 5 curated by role relevance; rest remain toggleable
+            "custom_bullets": bullet_points[:4]
         })
 
     all_skills_progress = db.query(SkillProgress).filter(SkillProgress.user_id == current_user.id).all()
-    skills_list = [sp.skill.name for sp in sorted(all_skills_progress, key=lambda x: x.evidence_count, reverse=True)[:8]]
+    skills_list = [
+        sp.skill.name
+        for sp in sorted(all_skills_progress, key=lambda x: (x.depth_score or 0.0, x.evidence_count or 0), reverse=True)[:18]
+        if getattr(sp, "skill", None)
+    ]
     
     # Select distinct top-level claims
     all_user_claims = db.query(Claim).filter(

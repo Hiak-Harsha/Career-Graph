@@ -2,6 +2,7 @@ from typing import List, Dict, Any, Tuple
 from sqlalchemy.orm import Session
 
 from backend.app.models import User, Project, DomainProgress, SkillProgress, Claim, Role
+from backend.app.intelligence.semantic_matcher import find_semantic_skill_match
 from backend.app.schemas import (
     RecruiterMatchResponse,
     RoleFitBreakdown,
@@ -128,11 +129,20 @@ def compute_mathematical_role_fit(
                 if req_s_lower in k or k in req_s_lower:
                     matched_sp = sp
                     break
-                    
+
+        semantic_rationale = None
+        if not matched_sp:
+            sem = find_semantic_skill_match(req_s, candidate_skills_map)
+            if sem:
+                matched_sp, _sim, semantic_rationale = sem
+
         if matched_sp:
             ev_count = matched_sp.evidence_count or 0
             depth = matched_sp.depth_score or 0.0
-            if ev_count >= 2 and depth >= 0.3:
+            if semantic_rationale:
+                status = "moderate"
+                partial_capabilities.append(req_s)
+            elif ev_count >= 2 and depth >= 0.3:
                 status = "strong"
                 proven_capabilities.append(matched_sp.skill.name)
             elif ev_count >= 1 or depth > 0.1:
@@ -142,10 +152,10 @@ def compute_mathematical_role_fit(
                 status = "weak"
                 
             criteria_matches.append(CriteriaMatch(
-                item_name=matched_sp.skill.name,
+                item_name=req_s if semantic_rationale else matched_sp.skill.name,
                 type="skill",
                 status=status,
-                details=f"Evidenced in {ev_count} project repositories with {matched_sp.current_level} mastery.",
+                details=semantic_rationale or f"Evidenced in {ev_count} project repositories with {matched_sp.current_level} mastery.",
                 evidence_count=ev_count,
                 freshness="ACTIVE" if getattr(matched_sp, "recency_score", 0.0) >= 0.5 else "HISTORICAL"
             ))

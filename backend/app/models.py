@@ -98,6 +98,8 @@ class User(Base):
     github_username = Column(String(255), unique=True)
     github_access_token = Column(Text)
     is_public = Column(Boolean, default=True)
+    open_to_opportunities = Column(Boolean, default=True)
+    public_directory_opt_in = Column(Boolean, default=True)
     created_at = Column(DateTime(timezone=True), default=utc_now)
     updated_at = Column(DateTime(timezone=True), default=utc_now, onupdate=utc_now)
 
@@ -115,6 +117,7 @@ class User(Base):
     educations = relationship("Education", back_populates="user", cascade="all, delete-orphan")
     certifications = relationship("Certification", back_populates="user", cascade="all, delete-orphan")
     social_links = relationship("SocialLink", back_populates="user", cascade="all, delete-orphan")
+    share_links = relationship("ShareLink", back_populates="user", cascade="all, delete-orphan")
 
 
 class Project(Base):
@@ -132,6 +135,7 @@ class Project(Base):
     demo_url = Column(String(500))
     complexity_score = Column(Float, default=0.0)
     individual_or_team = Column(String(50), default="INDIVIDUAL")
+    visibility = Column(String(20), default="PUBLIC")  # PUBLIC, UNLISTED, PRIVATE
     sync_hash = Column(String(255), nullable=True)
     created_at = Column(DateTime(timezone=True), default=utc_now)
     updated_at = Column(DateTime(timezone=True), default=utc_now, onupdate=utc_now)
@@ -155,6 +159,7 @@ class Idea(Base):
     potential_impact = Column(String(50), default="MEDIUM")  # LOW, MEDIUM, HIGH
     status = Column(String(50), default="EXPLORING")  # EXPLORING, RAW, REFINED, READY_TO_BUILD, CONVERTED
     maturity = Column(String(50), default="EARLY")  # SPARK, EARLY, DEVELOPING, MATURE, CONVERTED
+    visibility = Column(String(20), default="PUBLIC")  # PUBLIC, UNLISTED, PRIVATE
     parent_project_id = Column(GUID, ForeignKey("projects.id", ondelete="SET NULL"), nullable=True)
     converted_to_project_id = Column(GUID, ForeignKey("projects.id", ondelete="SET NULL"), nullable=True)
     skills_json = Column(JSON, default=list)
@@ -385,6 +390,7 @@ class Resume(Base):
     visible_sections_json = Column(JSON, default=list)
     section_order_json = Column(JSON, default=list)
     is_primary = Column(Boolean, default=False)
+    visibility = Column(String(20), default="PUBLIC")  # PUBLIC, UNLISTED, PRIVATE
     created_at = Column(DateTime(timezone=True), default=utc_now)
     updated_at = Column(DateTime(timezone=True), default=utc_now, onupdate=utc_now)
 
@@ -478,3 +484,100 @@ class SocialLink(Base):
 
     # Relationships
     user = relationship("User", back_populates="social_links")
+
+
+class ShareLink(Base):
+    """Tailored, trackable public/unlisted share link for recruiters and organizations."""
+    __tablename__ = "share_links"
+
+    id = Column(GUID, primary_key=True, default=uuid.uuid4)
+    user_id = Column(GUID, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    slug = Column(String(64), unique=True, nullable=False, index=True)
+    title = Column(String(255), nullable=False)
+    target_role = Column(String(255), nullable=True)
+    job_description = Column(Text, nullable=True)
+    resume_id = Column(GUID, ForeignKey("resumes.id", ondelete="SET NULL"), nullable=True)
+    recipient_name = Column(String(255), nullable=True)
+    recipient_org = Column(String(255), nullable=True)
+    is_active = Column(Boolean, default=True)
+    expires_at = Column(DateTime(timezone=True), nullable=True)
+    view_count = Column(Integer, default=0)
+    last_viewed_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=utc_now)
+
+    # Relationships
+    user = relationship("User", back_populates="share_links")
+    events = relationship("ShareLinkEvent", back_populates="share_link", cascade="all, delete-orphan")
+
+
+class ShareLinkEvent(Base):
+    """Telemetry event for a ShareLink (views, resume downloads, project clicks)."""
+    __tablename__ = "share_link_events"
+
+    id = Column(GUID, primary_key=True, default=uuid.uuid4)
+    share_link_id = Column(GUID, ForeignKey("share_links.id", ondelete="CASCADE"), nullable=False)
+    event_type = Column(String(50), nullable=False, default="VIEW")
+    metadata_json = Column(JSON, default=dict)
+    created_at = Column(DateTime(timezone=True), default=utc_now)
+
+    # Relationships
+    share_link = relationship("ShareLink", back_populates="events")
+
+
+class Organization(Base):
+    """Recruiting organization / company profile on Career Graph."""
+    __tablename__ = "organizations"
+
+    id = Column(GUID, primary_key=True, default=uuid.uuid4)
+    name = Column(String(255), nullable=False)
+    slug = Column(String(100), unique=True, nullable=False, index=True)
+    domain = Column(String(255), nullable=True)
+    website = Column(String(500), nullable=True)
+    industry = Column(String(120), nullable=True)
+    description = Column(Text, nullable=True)
+    is_verified = Column(Boolean, default=False)
+    created_at = Column(DateTime(timezone=True), default=utc_now)
+
+    # Relationships
+    jobs = relationship("JobPosting", back_populates="organization", cascade="all, delete-orphan")
+
+
+class JobPosting(Base):
+    """Open role / Job Description posted by an Organization."""
+    __tablename__ = "job_postings"
+
+    id = Column(GUID, primary_key=True, default=uuid.uuid4)
+    organization_id = Column(GUID, ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False)
+    title = Column(String(255), nullable=False)
+    role_category = Column(String(120), default="Software Engineer")
+    location = Column(String(255), nullable=True)
+    is_remote = Column(Boolean, default=True)
+    description = Column(Text, nullable=False)
+    required_skills_json = Column(JSON, default=list)
+    contact_email = Column(String(255), nullable=True)
+    is_active = Column(Boolean, default=True)
+    created_at = Column(DateTime(timezone=True), default=utc_now)
+
+    # Relationships
+    organization = relationship("Organization", back_populates="jobs")
+
+
+class RecruiterInquiry(Base):
+    """Two-sided connection between Recruiters/Orgs and Candidates (including Candidate Outreach Pings)."""
+    __tablename__ = "recruiter_inquiries"
+
+    id = Column(GUID, primary_key=True, default=uuid.uuid4)
+    candidate_user_id = Column(GUID, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    organization_id = Column(GUID, ForeignKey("organizations.id", ondelete="SET NULL"), nullable=True)
+    job_posting_id = Column(GUID, ForeignKey("job_postings.id", ondelete="SET NULL"), nullable=True)
+    share_link_id = Column(GUID, ForeignKey("share_links.id", ondelete="SET NULL"), nullable=True)
+    direction = Column(String(30), nullable=False, default="RECRUITER_TO_CANDIDATE")  # RECRUITER_TO_CANDIDATE | CANDIDATE_PING
+    sender_name = Column(String(255), nullable=False)
+    sender_email = Column(String(255), nullable=False)
+    sender_org = Column(String(255), nullable=True)
+    target_role = Column(String(255), nullable=True)
+    message = Column(Text, nullable=False)
+    match_score_snapshot = Column(Float, nullable=True)
+    status = Column(String(30), nullable=False, default="PENDING")  # PENDING, VIEWED, ACCEPTED, REPLIED, DECLINED, ARCHIVED
+    created_at = Column(DateTime(timezone=True), default=utc_now)
+    updated_at = Column(DateTime(timezone=True), default=utc_now, onupdate=utc_now)

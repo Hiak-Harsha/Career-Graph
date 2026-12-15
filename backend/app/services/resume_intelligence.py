@@ -17,6 +17,52 @@ from backend.app.intelligence.learning_loop import CareerLearningLoop
 from backend.app.intelligence.recruiter_engine import compute_mathematical_role_fit, get_role_competency_matrix
 
 
+def _normalize_action_bullet(text: str, tech_hint: Optional[str] = None) -> str:
+    """Normalize a project claim/description into a crisp, recruiter-grade action-verb bullet without fabricating metrics."""
+    clean = " ".join((text or "").strip().split())
+    if not clean:
+        return ""
+    action_verbs = (
+        "architected", "engineered", "built", "designed", "implemented", "developed",
+        "optimized", "automated", "deployed", "integrated", "created", "established",
+        "authored", "published", "constructed", "reduced", "accelerated",
+    )
+    first_word = clean.split(" ", 1)[0].lower().rstrip(".,;:")
+    if first_word not in action_verbs:
+        clean = f"Engineered {clean[0].lower()}{clean[1:]}" if len(clean) > 1 else f"Engineered {clean}"
+    if tech_hint and tech_hint.lower() not in clean.lower():
+        clean = f"{clean.rstrip('.')} using {tech_hint}."
+    elif not clean.endswith("."):
+        clean = f"{clean}."
+    return clean
+
+
+def _group_skills_by_category(skills: List[str]) -> Dict[str, List[str]]:
+    """Group verified skills into recruiter-scannable ATS categories."""
+    groups: Dict[str, List[str]] = {
+        "Languages": [],
+        "AI / ML & Data": [],
+        "Backend & Systems": [],
+        "Frontend & Tools": [],
+    }
+    lang_set = {"python", "typescript", "javascript", "c++", "c", "java", "go", "rust", "sql"}
+    ml_set = {"pytorch", "tensorflow", "scikit-learn", "nlp", "computer vision", "machine learning", "deep learning", "rag", "llm", "transformers", "data modeling"}
+    be_set = {"fastapi", "django", "flask", "postgresql", "sqlalchemy", "redis", "docker", "kubernetes", "rest apis", "distributed systems", "system design", "alembic"}
+
+    for s in skills:
+        low = s.lower().strip()
+        if low in lang_set:
+            groups["Languages"].append(s)
+        elif low in ml_set or any(k in low for k in ("ml", "ai", "model", "nlp", "vision", "learning")):
+            groups["AI / ML & Data"].append(s)
+        elif low in be_set or any(k in low for k in ("api", "db", "sql", "system", "server", "docker")):
+            groups["Backend & Systems"].append(s)
+        else:
+            groups["Frontend & Tools"].append(s)
+
+    return {k: v for k, v in groups.items() if v}
+
+
 def generate_resume_strategy_for_role(
     user: User,
     role: str,
@@ -82,13 +128,19 @@ def generate_resume_strategy_for_role(
     # 2. Derive genuine skills to emphasize from candidate's proven capabilities
     skills_to_emphasize = proven[:5] if proven else (identity.strong_capabilities[:5] if identity.strong_capabilities else [])
     
-    # 3. Honest positioning thesis
+    # 3. Crisp, recruiter-grade positioning thesis (zero meta-speak)
+    domain_str = " and ".join(identity.primary_domains[:2]) if identity.primary_domains else "software systems"
     if proven:
-        candidate_positioning = f"Engineer specializing in {', '.join(identity.primary_domains[:2]) if identity.primary_domains else 'software systems'} with proven evidence in {', '.join(proven[:3])}."
+        candidate_positioning = (
+            f"{role} specializing in {domain_str}, with verified production and repository evidence across "
+            f"{', '.join(proven[:4])} ({identity.total_repositories} repositories, {identity.total_verified_claims} verified claims)."
+        )
     elif identity.primary_domains:
-        candidate_positioning = f"Practitioner with verified project concentration across {', '.join(identity.primary_domains)}."
+        candidate_positioning = (
+            f"{role} building {domain_str} systems across {identity.total_repositories} verified engineering repositories."
+        )
     else:
-        candidate_positioning = f"Practicing engineer with initial projects in {role}."
+        candidate_positioning = f"{role} with verified engineering projects and foundational systems implementation."
         
     suggested_layout = layout_pref or ("technical" if "backend" in role_lower or "systems" in role_lower else ("research" if "research" in role_lower else "modern_professional"))
     
@@ -163,6 +215,11 @@ def generate_blocks_representation_from_strategy(
         ))
         
     # Block 3: Core Positioning Block
+    skill_groups = _group_skills_by_category(strategy.skills_to_emphasize or identity.strong_capabilities or [])
+    grouped_bullets = [
+        f"{cat}: {', '.join(items[:6])}"
+        for cat, items in skill_groups.items()
+    ]
     blocks.append(ResumeBlockItem(
         block_type="positioning",
         title="Positioning",
@@ -170,36 +227,49 @@ def generate_blocks_representation_from_strategy(
         content_payload={
             "statement": strategy.candidate_positioning,
             "evidence_strength": identity.evidence_strength,
-            "summary_bullets": [
-                f"Demonstrated concentration across {', '.join(identity.primary_domains)}" if identity.primary_domains else "Active engineering repository baseline",
-                f"Research & algorithmic orientation: {identity.research_orientation}",
-                f"Observed project velocity: {identity.current_trajectory}"
+            "summary_bullets": grouped_bullets or [
+                f"Core Focus: {', '.join(identity.primary_domains[:3])}" if identity.primary_domains else "Verified software engineering portfolio",
             ]
         }
     ))
     
-    # Block 4: Selected Work Block (Real candidate projects only)
+    # Block 4: Selected Work Block (Role-ranked, action-verb normalized)
+    highlight_order = {title: idx for idx, title in enumerate(strategy.projects_to_highlight or [])}
+    ordered_projects = sorted(
+        projects,
+        key=lambda p: (highlight_order.get(p.title, 999), -(p.complexity_score or 0.0)),
+    )
     selected_projs = []
-    for p in projects:
-        if strategy.projects_to_highlight and p.title not in strategy.projects_to_highlight and len(selected_projs) >= 2:
+    for p in ordered_projects:
+        if strategy.projects_to_highlight and p.title not in strategy.projects_to_highlight and len(selected_projs) >= 4:
             continue
             
-        proj_claims = [c for c in claims if c.project_id == p.id]
+        proj_claims = [c for c in claims if c.project_id == p.id and c.status != "user_rejected"]
         evidence_claim_items = []
         for c in proj_claims:
             has_evidence = len(c.evidence) > 0 if hasattr(c, "evidence") and c.evidence else False
             provenance = "EVIDENCE_VERIFIED" if (has_evidence and c.status == "user_confirmed") else "USER_DECLARED" if c.status == "user_confirmed" else "UNVERIFIED"
             evidence_claim_items.append({
                 "id": str(c.id),
-                "claim": c.claim,
+                "claim": _normalize_action_bullet(c.claim),
                 "confidence": c.confidence,
                 "type": c.claim_type or "SYSTEM",
                 "has_evidence": has_evidence,
                 "provenance": provenance
             })
             
-        # Collect genuine project skills
+        # Collect genuine project skills & synthesize crisp fallback bullet if needed
         proj_techs = [s.name for s in p.skills] if p.skills else []
+        if not evidence_claim_items and p.description:
+            tech_hint = ", ".join(proj_techs[:3]) if proj_techs else None
+            evidence_claim_items.append({
+                "id": f"desc-{p.id}",
+                "claim": _normalize_action_bullet(p.description, tech_hint=tech_hint),
+                "confidence": 0.9,
+                "type": "SYSTEM",
+                "has_evidence": bool(getattr(p, "repository_url", None)),
+                "provenance": "EVIDENCE_VERIFIED" if getattr(p, "repository_url", None) else "USER_DECLARED",
+            })
         
         selected_projs.append({
             "id": str(p.id),
@@ -220,16 +290,23 @@ def generate_blocks_representation_from_strategy(
         }
     ))
     
-    # Block 5: Technical Depth Block (Evidence-backed clusters from candidate's actual data)
+    # Block 5: Technical Depth Block (Domain-specific skills derived from projects in each domain)
     depth_clusters = []
     for dp in domain_progress[:4]:
-        # Gather observed skills for this domain
-        domain_skills = [sp.skill.name for sp in db.query(SkillProgress).filter(SkillProgress.user_id == user.id).all()[:3]]
-        linked_count = len([p for p in projects if any(d.id == dp.domain_id for d in p.domains)])
+        linked_projs = [p for p in projects if any(d.id == dp.domain_id for d in p.domains)]
+        domain_skill_names: List[str] = []
+        seen_sk = set()
+        for lp in linked_projs:
+            for sk in (lp.skills or []):
+                if sk.name not in seen_sk:
+                    seen_sk.add(sk.name)
+                    domain_skill_names.append(sk.name)
+        if not domain_skill_names:
+            domain_skill_names = [sp.skill.name for sp in db.query(SkillProgress).filter(SkillProgress.user_id == user.id).order_by(SkillProgress.depth_score.desc()).limit(4).all() if sp.skill]
         depth_clusters.append({
             "domain": dp.domain.name,
-            "capabilities": " · ".join(domain_skills) if domain_skills else "Core Domain Practice",
-            "evidence_note": f"{linked_count} verified project artifacts · {dp.current_level.capitalize()}"
+            "capabilities": " · ".join(domain_skill_names[:5]) if domain_skill_names else "Core Domain Practice",
+            "evidence_note": f"{len(linked_projs)} verified project artifacts · {dp.current_level.capitalize()}"
         })
         
     blocks.append(ResumeBlockItem(

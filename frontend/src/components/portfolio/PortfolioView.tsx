@@ -45,6 +45,7 @@ export function PortfolioView({
   const [selectedClaim, setSelectedClaim] = useState<Claim | null>(null);
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [caseStudyProject, setCaseStudyProject] = useState<Project | null>(null);
+  const [selectedDomainFilter, setSelectedDomainFilter] = useState<string>("ALL");
   const [isRecruiterMode, setIsRecruiterMode] = useState(() => {
     if (typeof window === "undefined") return false;
     return new URLSearchParams(window.location.search).get("mode") === "recruiter";
@@ -59,6 +60,22 @@ export function PortfolioView({
     if (!portfolioData?.skills) return [];
     return portfolioData.skills.slice(0, 4);
   }, [portfolioData]);
+
+  const availableDomains = useMemo(() => {
+    const names = new Set<string>();
+    (portfolioData?.projects || []).forEach((p) => {
+      (p.domains || []).forEach((d) => names.add(d.name));
+    });
+    return Array.from(names);
+  }, [portfolioData?.projects]);
+
+  const filteredProjects = useMemo(() => {
+    const list = [...(portfolioData?.projects || [])].sort(
+      (a, b) => (b.complexity_score || 0) - (a.complexity_score || 0)
+    );
+    if (selectedDomainFilter === "ALL") return list;
+    return list.filter((p) => (p.domains || []).some((d) => d.name === selectedDomainFilter));
+  }, [portfolioData?.projects, selectedDomainFilter]);
 
   if (loading && !portfolioData) {
     return (
@@ -244,6 +261,35 @@ export function PortfolioView({
         )}
       </header>
 
+      {/* Executive Summary Strip & Bio */}
+      <section className={styles.section} style={{ paddingTop: 0 }}>
+        {profile?.bio && (
+          <p style={{ fontSize: "0.95rem", color: "var(--text-secondary)", lineHeight: 1.6, margin: "0 0 1rem" }}>
+            {profile.bio}
+          </p>
+        )}
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: "0.75rem" }}>
+          <div style={{ padding: "0.85rem 1rem", borderRadius: 10, border: "1px solid var(--border-subtle, #e2e8f0)", background: "var(--surface-elevated, #ffffff)" }}>
+            <div style={{ fontSize: "0.72rem", fontWeight: 700, textTransform: "uppercase", color: "var(--text-muted, #64748b)" }}>Verified Projects</div>
+            <div style={{ fontSize: "1.35rem", fontWeight: 800, marginTop: 2 }}>{projects.length}</div>
+          </div>
+          <div style={{ padding: "0.85rem 1rem", borderRadius: 10, border: "1px solid var(--border-subtle, #e2e8f0)", background: "var(--surface-elevated, #ffffff)" }}>
+            <div style={{ fontSize: "0.72rem", fontWeight: 700, textTransform: "uppercase", color: "var(--text-muted, #64748b)" }}>Empirical Claims</div>
+            <div style={{ fontSize: "1.35rem", fontWeight: 800, marginTop: 2, color: "#15803D" }}>
+              {projects.reduce((acc, p) => acc + (p.claims?.length || 0), 0)}
+            </div>
+          </div>
+          <div style={{ padding: "0.85rem 1rem", borderRadius: 10, border: "1px solid var(--border-subtle, #e2e8f0)", background: "var(--surface-elevated, #ffffff)" }}>
+            <div style={{ fontSize: "0.72rem", fontWeight: 700, textTransform: "uppercase", color: "var(--text-muted, #64748b)" }}>Active Domains</div>
+            <div style={{ fontSize: "1.35rem", fontWeight: 800, marginTop: 2 }}>{availableDomains.length || portfolioData.domain_progress?.length || 0}</div>
+          </div>
+          <div style={{ padding: "0.85rem 1rem", borderRadius: 10, border: "1px solid var(--border-subtle, #e2e8f0)", background: "var(--surface-elevated, #ffffff)" }}>
+            <div style={{ fontSize: "0.72rem", fontWeight: 700, textTransform: "uppercase", color: "var(--text-muted, #64748b)" }}>Verified Skills</div>
+            <div style={{ fontSize: "1.35rem", fontWeight: 800, marginTop: 2 }}>{skills.length}</div>
+          </div>
+        </div>
+      </section>
+
       {/* GitHub Development Heatmap */}
       {allEvidence.length > 0 && (
         <section className={styles.section}>
@@ -253,13 +299,54 @@ export function PortfolioView({
 
       {/* Verified Projects & Engineering Case Studies */}
       <section className={styles.section}>
-        <div className={styles.sectionHeader}>
-          <h2 className={styles.sectionTitle}>Verified Project Case Studies</h2>
-          <span className={styles.sectionSub}>Grounded in commit & code history</span>
+        <div className={styles.sectionHeader} style={{ flexWrap: "wrap", gap: "0.75rem" }}>
+          <div>
+            <h2 className={styles.sectionTitle}>Verified Project Case Studies</h2>
+            <span className={styles.sectionSub}>Ranked by architectural complexity &amp; grounded in commit history</span>
+          </div>
+          {availableDomains.length > 1 && (
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem" }}>
+              <button
+                type="button"
+                onClick={() => setSelectedDomainFilter("ALL")}
+                style={{
+                  fontSize: "0.75rem",
+                  fontWeight: 600,
+                  padding: "4px 10px",
+                  borderRadius: 999,
+                  border: "1px solid var(--border-subtle, #cbd5e1)",
+                  background: selectedDomainFilter === "ALL" ? "var(--accent-primary, #0f172a)" : "transparent",
+                  color: selectedDomainFilter === "ALL" ? "#ffffff" : "inherit",
+                  cursor: "pointer",
+                }}
+              >
+                All ({projects.length})
+              </button>
+              {availableDomains.slice(0, 6).map((dom) => (
+                <button
+                  key={dom}
+                  type="button"
+                  onClick={() => setSelectedDomainFilter(dom)}
+                  style={{
+                    fontSize: "0.75rem",
+                    fontWeight: 600,
+                    padding: "4px 10px",
+                    borderRadius: 999,
+                    border: "1px solid var(--border-subtle, #cbd5e1)",
+                    background: selectedDomainFilter === dom ? "var(--accent-primary, #0f172a)" : "transparent",
+                    color: selectedDomainFilter === dom ? "#ffffff" : "inherit",
+                    cursor: "pointer",
+                  }}
+                >
+                  {dom}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className={styles.caseStudiesList}>
-          {projects.map((proj) => {
+          {filteredProjects.map((proj) => {
             const projectClaims = proj.claims || [];
 
             return (

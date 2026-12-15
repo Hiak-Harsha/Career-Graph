@@ -220,6 +220,40 @@ export interface PortfolioData {
   educations?: Education[];
   certifications?: Certification[];
   social_links?: SocialLink[];
+  public_resume?: Record<string, unknown> | null;
+}
+
+export type VisibilityLevel = "PUBLIC" | "UNLISTED" | "PRIVATE";
+
+export interface ShareLinkEvent {
+  id: string;
+  event_type: string;
+  metadata_json: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface ShareLinkItem {
+  id: string;
+  user_id: string;
+  slug: string;
+  title: string;
+  target_role?: string | null;
+  job_description?: string | null;
+  resume_id?: string | null;
+  recipient_name?: string | null;
+  recipient_org?: string | null;
+  is_active: boolean;
+  expires_at?: string | null;
+  view_count: number;
+  last_viewed_at?: string | null;
+  created_at: string;
+  recent_events: ShareLinkEvent[];
+}
+
+export interface ShareLinkPublicPayload {
+  share_link: ShareLinkItem;
+  portfolio: PortfolioData;
+  recruiter_match?: RecruiterMatch | null;
 }
 
 // ─── Resume Types ────────────────────────────────────────────────────────────

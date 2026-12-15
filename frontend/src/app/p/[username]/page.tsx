@@ -3,24 +3,53 @@
 import React, { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { API_BASE } from "../../../config";
-import type { PortfolioData } from "../../../types";
+import type { PortfolioData, RecruiterMatch, ShareLinkItem, ShareLinkPublicPayload } from "../../../types";
 import { PortfolioView } from "../../../components/portfolio/PortfolioView";
-import { Network, Loader2, ArrowLeft, Zap, Globe, ShieldCheck, ExternalLink, Code2, ArrowRight } from "lucide-react";
+import { Network, Loader2, ArrowLeft, Zap, Globe, ShieldCheck, ExternalLink, Code2, ArrowRight, Download, Target, Send, X } from "lucide-react";
 import Link from "next/link";
 
 export default function PublicPortfolioPage() {
   const params = useParams();
   const username = (params?.username as string) || "demo";
   const [data, setData] = useState<PortfolioData | null>(null);
+  const [shareMeta, setShareMeta] = useState<ShareLinkItem | null>(null);
+  const [shareMatch, setShareMatch] = useState<RecruiterMatch | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [recruiterSkimMode, setRecruiterSkimMode] = useState(false);
+  const [showConnectModal, setShowConnectModal] = useState(false);
+  const [connectName, setConnectName] = useState("");
+  const [connectEmail, setConnectEmail] = useState("");
+  const [connectOrg, setConnectOrg] = useState("");
+  const [connectMsg, setConnectMsg] = useState("");
+  const [connectSent, setConnectSent] = useState(false);
+  const [connectSending, setConnectSending] = useState(false);
 
   useEffect(() => {
     async function loadPublic() {
       try {
         setLoading(true);
         setError("");
+        const shareSlug =
+          typeof window !== "undefined"
+            ? new URLSearchParams(window.location.search).get("share")
+            : null;
+
+        if (shareSlug) {
+          const shareRes = await fetch(`${API_BASE}/p/share/${encodeURIComponent(shareSlug)}`);
+          if (!shareRes.ok) {
+            throw new Error("This tailored share link is invalid, inactive, or expired.");
+          }
+          const payload: ShareLinkPublicPayload = await shareRes.json();
+          setData(payload.portfolio);
+          setShareMeta(payload.share_link);
+          setShareMatch(payload.recruiter_match || null);
+          if (payload.portfolio.profile?.name) {
+            document.title = `${payload.portfolio.profile.name} — ${payload.share_link.title}`;
+          }
+          return;
+        }
+
         const res = await fetch(`${API_BASE}/portfolio/public/${encodeURIComponent(username)}`);
         if (!res.ok) {
           throw new Error("Portfolio not found for this username or identifier.");
@@ -40,6 +69,45 @@ export default function PublicPortfolioPage() {
     }
     void loadPublic();
   }, [username]);
+
+  function handleExportDownload(fmt: "latex" | "docx" | "markdown") {
+    const targetId = data?.profile?.github_username || username;
+    if (shareMeta?.slug) {
+      void fetch(`${API_BASE}/p/share/${encodeURIComponent(shareMeta.slug)}/events`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ event_type: "DOWNLOAD_RESUME", metadata_json: { format: fmt } }),
+      }).catch(() => {});
+    }
+    window.open(`${API_BASE}/p/${encodeURIComponent(targetId)}/export/${fmt}`, "_blank", "noopener,noreferrer");
+  }
+
+  async function handleConnectSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!connectName.trim() || !connectEmail.trim() || !connectMsg.trim()) return;
+    try {
+      setConnectSending(true);
+      const targetId = data?.profile?.github_username || username;
+      const res = await fetch(`${API_BASE}/p/${encodeURIComponent(targetId)}/connect`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sender_name: connectName.trim(),
+          sender_email: connectEmail.trim(),
+          sender_org: connectOrg.trim() || null,
+          target_role: shareMeta?.target_role || null,
+          message: connectMsg.trim(),
+          share_slug: shareMeta?.slug || null,
+        }),
+      });
+      if (res.ok) {
+        setConnectSent(true);
+        setConnectMsg("");
+      }
+    } finally {
+      setConnectSending(false);
+    }
+  }
 
   return (
     <div style={{ minHeight: "100vh", background: "var(--surface-base, #0b1120)", color: "var(--text-primary, #f8fafc)" }}>
@@ -136,25 +204,123 @@ export default function PublicPortfolioPage() {
           )}
         </div>
 
-        <Link
-          href="/"
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          {data && (
+            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+              {(["docx", "latex", "markdown"] as const).map((fmt) => (
+                <button
+                  key={fmt}
+                  type="button"
+                  onClick={() => handleExportDownload(fmt)}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 4,
+                    fontSize: 11,
+                    fontWeight: 600,
+                    color: "var(--text-primary, #f8fafc)",
+                    background: "rgba(30, 41, 59, 0.7)",
+                    border: "1px solid var(--border-subtle, #334155)",
+                    borderRadius: 6,
+                    padding: "5px 9px",
+                    cursor: "pointer",
+                  }}
+                >
+                  <Download size={11} />
+                  <span>{fmt === "latex" ? ".TEX" : fmt === "docx" ? ".DOCX" : ".MD"}</span>
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => {
+                  setConnectSent(false);
+                  setShowConnectModal(true);
+                }}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 5,
+                  fontSize: 12,
+                  fontWeight: 700,
+                  color: "#0f172a",
+                  background: "var(--accent-primary, #38bdf8)",
+                  border: "none",
+                  borderRadius: 6,
+                  padding: "6px 11px",
+                  cursor: "pointer",
+                }}
+              >
+                <Send size={12} />
+                <span>Connect</span>
+              </button>
+            </div>
+          )}
+
+          <Link
+            href="/"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 6,
+              fontSize: 12,
+              fontWeight: 600,
+              color: "var(--text-muted, #94a3b8)",
+              textDecoration: "none",
+              padding: "6px 12px",
+              borderRadius: 6,
+              border: "1px solid var(--border-subtle, #334155)",
+            }}
+          >
+            <ArrowLeft size={12} />
+            <span>Open Career Graph App</span>
+          </Link>
+        </div>
+      </nav>
+
+      {data && !loading && shareMatch && (
+        <div
           style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 6,
-            fontSize: 12,
-            fontWeight: 600,
-            color: "var(--text-muted, #94a3b8)",
-            textDecoration: "none",
-            padding: "6px 12px",
-            borderRadius: 6,
-            border: "1px solid var(--border-subtle, #334155)",
+            maxWidth: 1080,
+            margin: "18px auto 0",
+            padding: "0 24px",
           }}
         >
-          <ArrowLeft size={12} />
-          <span>Open Career Graph App</span>
-        </Link>
-      </nav>
+          <div
+            style={{
+              background: "linear-gradient(135deg, rgba(14, 165, 233, 0.14), rgba(16, 185, 129, 0.1))",
+              border: "1px solid rgba(56, 189, 248, 0.35)",
+              borderRadius: 12,
+              padding: "16px 20px",
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 16,
+            }}
+          >
+            <div>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, fontWeight: 700, color: "#38bdf8", textTransform: "uppercase" }}>
+                <Target size={14} />
+                <span>Tailored Role Match · {shareMeta?.title}</span>
+              </div>
+              <div style={{ fontSize: 15, fontWeight: 600, marginTop: 4 }}>
+                {shareMatch.role_name} — {shareMatch.role_fit?.overall_fit} Fit
+              </div>
+              {(shareMatch.proven_capabilities?.length ?? 0) > 0 && (
+                <div style={{ fontSize: 12, color: "var(--text-muted, #cbd5e1)", marginTop: 4 }}>
+                  Verified Match: {shareMatch.proven_capabilities?.slice(0, 6).join(", ")}
+                </div>
+              )}
+            </div>
+            <div style={{ textAlign: "right" }}>
+              <div style={{ fontSize: 28, fontWeight: 800, color: "#34d399" }}>
+                {Math.round(shareMatch.role_fit?.fit_score ?? 0)}%
+              </div>
+              <div style={{ fontSize: 11, color: "var(--text-muted, #94a3b8)" }}>Evidence-Backed Score</div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {loading && (
         <div
@@ -351,6 +517,93 @@ export default function PublicPortfolioPage() {
         ) : (
           <PortfolioView portfolioData={data} loading={false} isPublic={true} />
         )
+      )}
+
+      {showConnectModal && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 900,
+            background: "rgba(15, 23, 42, 0.75)",
+            backdropFilter: "blur(6px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 16,
+          }}
+        >
+          <div
+            style={{
+              background: "#0f172a",
+              color: "#f8fafc",
+              border: "1px solid #334155",
+              borderRadius: 12,
+              width: "100%",
+              maxWidth: 480,
+              padding: 24,
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+              <h3 style={{ margin: 0, fontSize: 17, fontWeight: 700 }}>
+                Connect with {data?.profile?.name || username}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowConnectModal(false)}
+                style={{ background: "transparent", border: "none", color: "#94a3b8", cursor: "pointer" }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+            {connectSent ? (
+              <div style={{ padding: 16, borderRadius: 8, background: "rgba(16, 185, 129, 0.15)", color: "#34d399", fontSize: 14 }}>
+                Your connection request has been sent! {data?.profile?.name || "The candidate"} will see it in their Career Graph Inbox.
+              </div>
+            ) : (
+              <form onSubmit={handleConnectSubmit} style={{ display: "grid", gap: 10 }}>
+                <input
+                  type="text"
+                  required
+                  placeholder="Your Name"
+                  value={connectName}
+                  onChange={(e) => setConnectName(e.target.value)}
+                  style={{ padding: "9px 11px", borderRadius: 6, border: "1px solid #334155", background: "#0b1120", color: "#f8fafc", fontSize: 13 }}
+                />
+                <input
+                  type="email"
+                  required
+                  placeholder="Your Work Email"
+                  value={connectEmail}
+                  onChange={(e) => setConnectEmail(e.target.value)}
+                  style={{ padding: "9px 11px", borderRadius: 6, border: "1px solid #334155", background: "#0b1120", color: "#f8fafc", fontSize: 13 }}
+                />
+                <input
+                  type="text"
+                  placeholder="Organization / Company"
+                  value={connectOrg}
+                  onChange={(e) => setConnectOrg(e.target.value)}
+                  style={{ padding: "9px 11px", borderRadius: 6, border: "1px solid #334155", background: "#0b1120", color: "#f8fafc", fontSize: 13 }}
+                />
+                <textarea
+                  rows={3}
+                  required
+                  placeholder="Role details or interview invitation..."
+                  value={connectMsg}
+                  onChange={(e) => setConnectMsg(e.target.value)}
+                  style={{ padding: "9px 11px", borderRadius: 6, border: "1px solid #334155", background: "#0b1120", color: "#f8fafc", fontSize: 13 }}
+                />
+                <button
+                  type="submit"
+                  disabled={connectSending}
+                  style={{ padding: "9px 14px", borderRadius: 6, border: "none", background: "#38bdf8", color: "#0f172a", fontWeight: 700, fontSize: 13, cursor: "pointer" }}
+                >
+                  {connectSending ? "Sending..." : "Send Opportunity Request"}
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
       )}
     </div>
   );

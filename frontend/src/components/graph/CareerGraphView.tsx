@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState, useMemo, useCallback } from "react"
 import * as d3 from "d3";
 import styles from "./CareerGraphView.module.css";
 import type { Project, DomainProgress, SkillProgress } from "../../types";
-import { Plus, Minus, RotateCcw, Network, Play, Pause, SkipBack, SkipForward, History, X, GitCompare, List, Layers, Search } from "lucide-react";
+import { Plus, Minus, RotateCcw, Network, Play, Pause, SkipBack, SkipForward, History, X, GitCompare, List, Layers, Search, Sparkles } from "lucide-react";
 
 export interface GraphNode extends d3.SimulationNodeDatum {
   id: string;
@@ -68,6 +68,12 @@ export function CareerGraphView({
 
   // Trajectory Diff & View Mode States
   const [isDiffMode, setIsDiffMode] = useState(false);
+
+  // Sequential Project Spotlight Tour States
+  const [isTouring, setIsTouring] = useState(false);
+  const [tourIndex, setTourIndex] = useState(0);
+  const [tourPlaying, setTourPlaying] = useState(true);
+  const [tourSpeed, setTourSpeed] = useState<1 | 2>(1);
   const [viewMode, setViewMode] = useState<"canvas" | "list">(() => {
     if (typeof window === "undefined") return "canvas";
     return window.innerWidth < 480 ? "list" : "canvas";
@@ -190,7 +196,7 @@ export function CareerGraphView({
         }
       });
 
-      // Project -> Domain links
+      // Project -> Domain links + Domain -> Skill completeness links
       projectDomains.forEach((dm) => {
         const domainId = `domain-${dm.id ?? dm.name}`;
         if (nodeSet.has(domainId)) {
@@ -199,6 +205,16 @@ export function CareerGraphView({
             target: domainId,
             kind: "project-domain",
             isCrossDomain,
+          });
+          (proj.skills ?? []).forEach((sk) => {
+            const skillId = `skill-${sk.id ?? sk.name}`;
+            if (nodeSet.has(skillId) && !links.some((l) => l.source === domainId && l.target === skillId)) {
+              links.push({
+                source: domainId,
+                target: skillId,
+                kind: "domain-skill",
+              });
+            }
           });
         }
       });
@@ -450,6 +466,7 @@ export function CareerGraphView({
       .data(simulationNodes)
       .enter()
       .append("g")
+      .attr("class", "node-group")
       .attr("cursor", "pointer")
       .call(
         d3
@@ -659,6 +676,77 @@ export function CareerGraphView({
     };
   }, [activeDataset, selectedNodeId, onSelectProject, onSelectDomain, handleClearFocus]);
 
+  const tourProjects = useMemo(
+    () => rawGraphData.nodes.filter((n) => n.type === "project"),
+    [rawGraphData.nodes]
+  );
+
+  // Sequential Project Tour auto-advance timer
+  useEffect(() => {
+    if (!isTouring || !tourPlaying || tourProjects.length === 0) return;
+    const intervalMs = tourSpeed === 1 ? 2400 : 1200;
+    const timer = setInterval(() => {
+      setTourIndex((prev) => (prev + 1) % tourProjects.length);
+    }, intervalMs);
+    return () => clearInterval(timer);
+  }, [isTouring, tourPlaying, tourSpeed, tourProjects.length]);
+
+  // Apply Sequential Project Spotlight animation directly on the D3 SVG
+  useEffect(() => {
+    if (!svgRef.current) return;
+    const svg = d3.select(svgRef.current);
+    const nodeGroups = svg.selectAll<SVGGElement, GraphNode>("g.node-group");
+    const linkLines = svg.selectAll<SVGLineElement, GraphLink>("line");
+
+    if (!isTouring || tourProjects.length === 0) {
+      nodeGroups.transition().duration(350).attr("opacity", 1);
+      nodeGroups.selectAll<SVGCircleElement, GraphNode>("circle.main-circle")
+        .transition().duration(350)
+        .attr("r", (d) => d.radius);
+      linkLines.transition().duration(350)
+        .attr("opacity", 1)
+        .attr("stroke-width", (d) => (d.isCrossDomain ? 2.5 : d.kind === "project-domain" ? 1.8 : 1.2));
+      return;
+    }
+
+    const activeProjNode = tourProjects[tourIndex % tourProjects.length];
+    if (!activeProjNode) return;
+    const projObj = activeProjNode.data as Project;
+    const visibleIds = new Set<string>([activeProjNode.id]);
+    (projObj.skills ?? []).forEach((s) => visibleIds.add(`skill-${s.id ?? s.name}`));
+    (projObj.domains ?? []).forEach((d) => visibleIds.add(`domain-${d.id ?? d.name}`));
+
+    // Fade out non-active projects & their exclusive child nodes, pop in active project + children
+    nodeGroups
+      .transition()
+      .duration(480)
+      .ease(d3.easeCubicOut)
+      .attr("opacity", (d) => (visibleIds.has(d.id) ? 1 : 0.05));
+
+    nodeGroups
+      .selectAll<SVGCircleElement, GraphNode>("circle.main-circle")
+      .transition()
+      .duration(480)
+      .ease(d3.easeBackOut.overshoot(1.4))
+      .attr("r", (d) => (visibleIds.has(d.id) ? (d.id === activeProjNode.id ? d.radius * 1.18 : d.radius) : d.radius * 0.55));
+
+    linkLines
+      .transition()
+      .duration(480)
+      .attr("opacity", (l) => {
+        const sId = typeof l.source === "string" ? l.source : l.source.id;
+        const tId = typeof l.target === "string" ? l.target : l.target.id;
+        return (sId === activeProjNode.id || tId === activeProjNode.id) && visibleIds.has(sId) && visibleIds.has(tId)
+          ? 1
+          : 0.03;
+      })
+      .attr("stroke-width", (l) => {
+        const sId = typeof l.source === "string" ? l.source : l.source.id;
+        const tId = typeof l.target === "string" ? l.target : l.target.id;
+        return sId === activeProjNode.id || tId === activeProjNode.id ? 3.2 : 1;
+      });
+  }, [isTouring, tourIndex, tourProjects]);
+
   const isEmpty = rawGraphData.nodes.length === 0;
   const currentMilestone = milestones[Math.min(replayStep - 1, milestones.length - 1)];
 
@@ -682,6 +770,24 @@ export function CareerGraphView({
           >
             <GitCompare size={14} />
             <span>{isDiffMode ? "Exit Trajectory Diff" : "Trajectory Diff (6m)"}</span>
+          </button>
+
+          {/* Sequential Project Spotlight Tour Toggle */}
+          <button
+            type="button"
+            className={`${styles.replayToggleBtn} ${isTouring ? styles.replayToggleBtnActive : ""}`}
+            onClick={() => {
+              const next = !isTouring;
+              setIsTouring(next);
+              setIsReplaying(false);
+              setIsPlaying(false);
+              setTourIndex(0);
+              setTourPlaying(true);
+            }}
+            title="Sequential Project Tour: reveal each project and its child skills one-by-one"
+          >
+            <Sparkles size={14} />
+            <span>{isTouring ? "Exit Project Tour" : "Project Tour"}</span>
           </button>
 
           {/* Growth Replay Toggle */}
@@ -868,6 +974,89 @@ export function CareerGraphView({
               </button>
             </div>
           )}
+
+          {/* Sequential Project Spotlight HUD Card */}
+          {isTouring && tourProjects.length > 0 && (() => {
+            const activeNode = tourProjects[tourIndex % tourProjects.length];
+            const activeProj = activeNode?.data as Project;
+            if (!activeProj) return null;
+            return (
+              <div
+                style={{
+                  position: "absolute",
+                  bottom: 18,
+                  left: "50%",
+                  transform: "translateX(-50%)",
+                  zIndex: 30,
+                  background: "rgba(255, 255, 255, 0.95)",
+                  backdropFilter: "blur(12px)",
+                  border: "1px solid #cbd5e1",
+                  borderRadius: 12,
+                  padding: "12px 18px",
+                  boxShadow: "0 12px 32px rgba(15, 23, 42, 0.14)",
+                  minWidth: 340,
+                  maxWidth: 540,
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 6,
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+                  <span style={{ fontSize: 11, fontWeight: 700, color: "#7C3AED", textTransform: "uppercase" }}>
+                    Sequential Spotlight · { (tourIndex % tourProjects.length) + 1 } / {tourProjects.length}
+                  </span>
+                  <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                    <button
+                      type="button"
+                      onClick={() => setTourIndex((prev) => (prev - 1 + tourProjects.length) % tourProjects.length)}
+                      style={{ border: "1px solid #e2e8f0", background: "#fff", borderRadius: 4, padding: "2px 6px", cursor: "pointer" }}
+                      title="Previous Project"
+                    >
+                      <SkipBack size={12} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTourPlaying(!tourPlaying)}
+                      style={{ border: "1px solid #e2e8f0", background: "#0f172a", color: "#fff", borderRadius: 4, padding: "2px 8px", cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11 }}
+                    >
+                      {tourPlaying ? <Pause size={11} /> : <Play size={11} />}
+                      <span>{tourPlaying ? "Pause" : "Play"}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTourIndex((prev) => (prev + 1) % tourProjects.length)}
+                      style={{ border: "1px solid #e2e8f0", background: "#fff", borderRadius: 4, padding: "2px 6px", cursor: "pointer" }}
+                      title="Next Project"
+                    >
+                      <SkipForward size={12} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTourSpeed(tourSpeed === 1 ? 2 : 1)}
+                      style={{ border: "1px solid #e2e8f0", background: "#fff", borderRadius: 4, padding: "2px 6px", cursor: "pointer", fontSize: 11, fontWeight: 600 }}
+                    >
+                      {tourSpeed}x
+                    </button>
+                  </div>
+                </div>
+                <div style={{ fontWeight: 700, fontSize: 15, color: "#0f172a" }}>{activeProj.title}</div>
+                {activeProj.description && (
+                  <div style={{ fontSize: 12, color: "#475569", lineHeight: 1.4 }}>
+                    {activeProj.description.length > 130 ? `${activeProj.description.slice(0, 128)}…` : activeProj.description}
+                  </div>
+                )}
+                {(activeProj.skills?.length ?? 0) > 0 && (
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 2 }}>
+                    {activeProj.skills?.slice(0, 6).map((s) => (
+                      <span key={s.name} style={{ fontSize: 10, fontWeight: 600, padding: "2px 7px", borderRadius: 999, background: "#ECFDF5", color: "#15803D", border: "1px solid #BBF7D0" }}>
+                        {s.name}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
 
           {/* Zoom controls */}
           <div className={styles.controls} aria-label="Graph navigation controls">

@@ -81,31 +81,39 @@ async def fetch_github_repos(access_token: str, username: Optional[str] = None) 
     if access_token:
         headers["Authorization"] = f"Bearer {access_token}"
 
-    async with httpx.AsyncClient(timeout=15.0) as client:
-        if access_token:
-            response = await client.get("https://api.github.com/user/repos?type=owner&sort=updated&per_page=100", headers=headers)
-            if response.status_code == 200:
-                return response.json()
-        else:
-            response = None
+    try:
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            if access_token:
+                response = await client.get("https://api.github.com/user/repos?type=owner&sort=updated&per_page=100", headers=headers)
+                if response.status_code == 200:
+                    return response.json()
+            else:
+                response = None
 
-        # Public user repos fallback (or unauthenticated public sync by username)
-        if username:
-            user_url = f"https://api.github.com/users/{username}/repos?type=owner&sort=updated&per_page=100"
-            res_user = await client.get(user_url, headers=headers)
-            if res_user.status_code == 200:
-                return res_user.json()
+            # Public user repos fallback (or unauthenticated public sync by username)
+            if username:
+                user_url = f"https://api.github.com/users/{username}/repos?type=owner&sort=updated&per_page=100"
+                res_user = await client.get(user_url, headers=headers)
+                if res_user.status_code == 200:
+                    return res_user.json()
+                if response is None:
+                    response = res_user
+
             if response is None:
-                response = res_user
-
-        if response is None:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="GitHub username or access token is required.")
-        if response.status_code == 401:
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired GitHub Personal Access Token.")
-        elif response.status_code == 403:
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="GitHub API rate limit exceeded or access forbidden.")
-        else:
-            raise HTTPException(status_code=response.status_code, detail=f"GitHub API error: {response.text}")
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="GitHub username or access token is required.")
+            if response.status_code == 401:
+                raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired GitHub Personal Access Token.")
+            elif response.status_code == 403:
+                raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="GitHub API rate limit exceeded or access forbidden. Try adding a Personal Access Token.")
+            elif response.status_code == 404:
+                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"GitHub user '{username}' not found.")
+            else:
+                raise HTTPException(status_code=response.status_code, detail=f"GitHub API error: {response.text}")
+    except httpx.RequestError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"Unable to reach GitHub API: {exc}",
+        ) from exc
 
 
 async def fetch_github_repo_details(access_token: str, owner: str, repo_name: str) -> Dict[str, Any]:

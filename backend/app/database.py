@@ -74,7 +74,19 @@ def _migrate_sqlite_columns():
             if existing_user_cols:
                 if "is_public" not in existing_user_cols:
                     conn.execute(text("ALTER TABLE users ADD COLUMN is_public BOOLEAN DEFAULT 1"))
+                if "open_to_opportunities" not in existing_user_cols:
+                    conn.execute(text("ALTER TABLE users ADD COLUMN open_to_opportunities BOOLEAN DEFAULT 1"))
+                if "public_directory_opt_in" not in existing_user_cols:
+                    conn.execute(text("ALTER TABLE users ADD COLUMN public_directory_opt_in BOOLEAN DEFAULT 1"))
                 conn.commit()
+
+            # Check visibility columns on projects, ideas, resumes
+            for tbl in ("projects", "ideas", "resumes"):
+                cur_tbl = conn.execute(text(f"PRAGMA table_info({tbl})"))
+                cols = {row[1] for row in cur_tbl.fetchall()}
+                if cols and "visibility" not in cols:
+                    conn.execute(text(f"ALTER TABLE {tbl} ADD COLUMN visibility VARCHAR(20) DEFAULT 'PUBLIC'"))
+                    conn.commit()
     except Exception as e:
         print(f"Notice: SQLite column migration check: {e}")
 

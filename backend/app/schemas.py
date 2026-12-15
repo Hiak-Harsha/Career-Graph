@@ -15,6 +15,8 @@ class UserBase(BaseModel):
     career_goal: Optional[str] = None
     github_username: Optional[str] = None
     is_public: Optional[bool] = True
+    open_to_opportunities: Optional[bool] = True
+    public_directory_opt_in: Optional[bool] = True
 
 class UserUpdate(BaseModel):
     name: Optional[str] = None
@@ -28,10 +30,14 @@ class UserUpdate(BaseModel):
     github_username: Optional[str] = None
     github_access_token: Optional[str] = None
     is_public: Optional[bool] = None
+    open_to_opportunities: Optional[bool] = None
+    public_directory_opt_in: Optional[bool] = None
 
 class UserResponse(UserBase):
     id: UUID
     is_public: bool = True
+    open_to_opportunities: bool = True
+    public_directory_opt_in: bool = True
     created_at: datetime
     updated_at: datetime
     model_config = ConfigDict(from_attributes=True)
@@ -136,6 +142,7 @@ class ProjectBase(BaseModel):
     demo_url: Optional[str] = None
     complexity_score: float = 0.0
     individual_or_team: str = "INDIVIDUAL"
+    visibility: str = "PUBLIC"
 
 class ProjectCreate(ProjectBase):
     pass
@@ -160,6 +167,7 @@ class IdeaBase(BaseModel):
     skills_json: List[str] = []
     domains_json: List[str] = []
     notes_json: List[Dict[str, Any]] = []
+    visibility: str = "PUBLIC"
 
 class IdeaCreate(IdeaBase):
     pass
@@ -241,6 +249,7 @@ class PortfolioResponse(BaseModel):
     educations: List[EducationResponse] = []
     certifications: List[CertificationResponse] = []
     social_links: List[SocialLinkResponse] = []
+    public_resume: Optional[Dict[str, Any]] = None
 
 # Persisted Resume Schemas
 class ResumeItem(BaseModel):
@@ -275,6 +284,7 @@ class ResumeResponse(BaseModel):
     visible_sections: Optional[List[str]] = None
     section_order: Optional[List[str]] = None
     is_primary: Optional[bool] = False
+    visibility: Optional[str] = "PUBLIC"
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
 
@@ -466,5 +476,185 @@ class ImproveRepresentationRequest(BaseModel):
 class CustomJobDescriptionMatchRequest(BaseModel):
     title: Optional[str] = "Custom Target Role"
     job_description_text: str
+
+
+# --- Phase 1: Visibility & Tailored Recruiter ShareLinks ---
+
+class VisibilityUpdateRequest(BaseModel):
+    visibility: str  # PUBLIC, UNLISTED, PRIVATE
+
+
+class ShareLinkCreate(BaseModel):
+    title: str
+    target_role: Optional[str] = None
+    job_description: Optional[str] = None
+    resume_id: Optional[UUID] = None
+    recipient_name: Optional[str] = None
+    recipient_org: Optional[str] = None
+    expires_at: Optional[datetime] = None
+
+
+class ShareLinkUpdate(BaseModel):
+    title: Optional[str] = None
+    is_active: Optional[bool] = None
+    expires_at: Optional[datetime] = None
+
+
+class ShareLinkEventResponse(BaseModel):
+    id: UUID
+    event_type: str
+    metadata_json: Dict[str, Any] = {}
+    created_at: datetime
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ShareLinkResponse(BaseModel):
+    id: UUID
+    user_id: UUID
+    slug: str
+    title: str
+    target_role: Optional[str] = None
+    job_description: Optional[str] = None
+    resume_id: Optional[UUID] = None
+    recipient_name: Optional[str] = None
+    recipient_org: Optional[str] = None
+    is_active: bool = True
+    expires_at: Optional[datetime] = None
+    view_count: int = 0
+    last_viewed_at: Optional[datetime] = None
+    created_at: datetime
+    recent_events: List[ShareLinkEventResponse] = []
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ShareLinkEventCreate(BaseModel):
+    event_type: str = "VIEW"
+    metadata_json: Dict[str, Any] = {}
+
+
+class ShareLinkPublicResponse(BaseModel):
+    share_link: ShareLinkResponse
+    portfolio: PortfolioResponse
+    recruiter_match: Optional[RecruiterMatchResponse] = None
+
+
+# --- Phase 2: Talent Directory, Organizations, Job Postings & Two-Sided Ping/Connect ---
+
+class TalentCardResponse(BaseModel):
+    id: UUID
+    name: str
+    github_username: Optional[str] = None
+    headline: Optional[str] = None
+    location: Optional[str] = None
+    open_to_opportunities: bool = True
+    top_skills: List[str] = []
+    top_domains: List[str] = []
+    project_count: int = 0
+    verified_claim_count: int = 0
+
+
+class OrganizationCreate(BaseModel):
+    name: str
+    domain: Optional[str] = None
+    website: Optional[str] = None
+    industry: Optional[str] = None
+    description: Optional[str] = None
+
+
+class JobPostingCreate(BaseModel):
+    title: str
+    role_category: str = "Software Engineer"
+    location: Optional[str] = None
+    is_remote: bool = True
+    description: str
+    required_skills_json: List[str] = []
+    contact_email: Optional[str] = None
+
+
+class JobPostingResponse(BaseModel):
+    id: UUID
+    organization_id: UUID
+    organization_name: Optional[str] = None
+    title: str
+    role_category: str
+    location: Optional[str] = None
+    is_remote: bool = True
+    description: str
+    required_skills_json: List[str] = []
+    contact_email: Optional[str] = None
+    is_active: bool = True
+    created_at: datetime
+    model_config = ConfigDict(from_attributes=True)
+
+
+class OrganizationResponse(BaseModel):
+    id: UUID
+    name: str
+    slug: str
+    domain: Optional[str] = None
+    website: Optional[str] = None
+    industry: Optional[str] = None
+    description: Optional[str] = None
+    is_verified: bool = False
+    created_at: datetime
+    jobs: List[JobPostingResponse] = []
+    model_config = ConfigDict(from_attributes=True)
+
+
+class OrgBatchMatchRequest(BaseModel):
+    title: str
+    job_description_text: str
+    min_fit_score: float = 0.0
+
+
+class CandidateMatchSummary(BaseModel):
+    candidate: TalentCardResponse
+    fit_score: float
+    overall_fit: str
+    proven_capabilities: List[str] = []
+    partial_capabilities: List[str] = []
+
+
+class RecruiterConnectRequest(BaseModel):
+    sender_name: str
+    sender_email: EmailStr
+    sender_org: Optional[str] = None
+    target_role: Optional[str] = None
+    message: str
+    share_slug: Optional[str] = None
+
+
+class CandidatePingRequest(BaseModel):
+    organization_id: Optional[UUID] = None
+    job_posting_id: Optional[UUID] = None
+    recipient_email: Optional[EmailStr] = None
+    recipient_org: Optional[str] = None
+    target_role: Optional[str] = None
+    message: str
+    attach_share_link: bool = True
+
+
+class InquiryStatusUpdate(BaseModel):
+    status: str  # PENDING, VIEWED, ACCEPTED, REPLIED, DECLINED, ARCHIVED
+
+
+class RecruiterInquiryResponse(BaseModel):
+    id: UUID
+    candidate_user_id: UUID
+    organization_id: Optional[UUID] = None
+    job_posting_id: Optional[UUID] = None
+    share_link_id: Optional[UUID] = None
+    share_slug: Optional[str] = None
+    direction: str
+    sender_name: str
+    sender_email: str
+    sender_org: Optional[str] = None
+    target_role: Optional[str] = None
+    message: str
+    match_score_snapshot: Optional[float] = None
+    status: str
+    created_at: datetime
+    updated_at: datetime
+    model_config = ConfigDict(from_attributes=True)
 
 

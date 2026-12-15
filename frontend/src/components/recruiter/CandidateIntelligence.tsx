@@ -3,9 +3,12 @@
 import { useState } from "react";
 import styles from "./CandidateIntelligence.module.css";
 import { EvidenceDrawer } from "../evidence/EvidenceDrawer";
+import { ShareLinksModal } from "./ShareLinksModal";
+import { OutreachHubModal } from "./OutreachHubModal";
+import { CareerPathAndImportModal } from "./CareerPathAndImportModal";
 import type { RecruiterMatch, Claim, CriteriaMatch } from "../../types";
 import { apiFetch } from "../../config";
-import { Check, AlertCircle, ArrowRight, ShieldCheck, Clock, Zap, Target, HelpCircle, FileText, Loader2, X, Sparkles } from "lucide-react";
+import { Check, AlertCircle, ArrowRight, ShieldCheck, Clock, Zap, Target, HelpCircle, FileText, Loader2, X, Sparkles, Link2, Send, Compass } from "lucide-react";
 
 const ROLES = [
   "Software Engineer",
@@ -44,6 +47,9 @@ export function CandidateIntelligence({
   const [jdText, setJdText] = useState("");
   const [matchingJd, setMatchingJd] = useState(false);
   const [customData, setCustomData] = useState<RecruiterMatch | null>(null);
+  const [showShareModal, setShowShareModal] = useState(false);
+  const [showOutreachModal, setShowOutreachModal] = useState(false);
+  const [showPathModal, setShowPathModal] = useState(false);
 
   const recruiterData = customData || initialData;
   const loading = initialLoading || matchingJd;
@@ -118,8 +124,56 @@ export function CandidateIntelligence({
             <FileText size={14} />
             <span>Paste Job Description</span>
           </button>
+
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => setShowShareModal(true)}
+            style={{ marginBottom: "2px", display: "inline-flex", alignItems: "center", gap: "0.4rem" }}
+          >
+            <Link2 size={14} />
+            <span>Share Tailored Link</span>
+          </button>
+
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => setShowOutreachModal(true)}
+            style={{ marginBottom: "2px", display: "inline-flex", alignItems: "center", gap: "0.4rem" }}
+          >
+            <Send size={14} />
+            <span>Ping &amp; Inbox</span>
+          </button>
+
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => setShowPathModal(true)}
+            style={{ marginBottom: "2px", display: "inline-flex", alignItems: "center", gap: "0.4rem" }}
+          >
+            <Compass size={14} />
+            <span>Career Path</span>
+          </button>
         </div>
       </div>
+
+      <ShareLinksModal
+        open={showShareModal}
+        onClose={() => setShowShareModal(false)}
+        defaultRole={selectedRole}
+      />
+
+      <OutreachHubModal
+        open={showOutreachModal}
+        onClose={() => setShowOutreachModal(false)}
+        defaultRole={selectedRole}
+      />
+
+      <CareerPathAndImportModal
+        open={showPathModal}
+        onClose={() => setShowPathModal(false)}
+        selectedRole={selectedRole}
+      />
 
       {/* Custom JD Modal */}
       {showJdModal && (

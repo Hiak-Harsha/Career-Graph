@@ -15,10 +15,11 @@ import json
 import re
 import hmac
 import hashlib
+import secrets
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Depends, HTTPException, Query, status, Request
+from fastapi import FastAPI, Depends, HTTPException, Query, status, Request, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import PlainTextResponse, Response
 from sqlalchemy.orm import Session
 from typing import List, Optional, Dict, Any
 from datetime import datetime, timezone
@@ -29,6 +30,7 @@ from backend.app.models import (
     User, Project, Idea, Skill, Domain, Evidence, Claim, Activity,
     DomainProgress, SkillProgress, CareerSnapshot, Role, RoleRequirement,
     Resume, ResumeVersion, WorkExperience, Education, Certification, SocialLink,
+    ShareLink, ShareLinkEvent, Organization, JobPosting, RecruiterInquiry,
     project_domains, project_skills
 )
 from backend.app.schemas import (
@@ -47,7 +49,12 @@ from backend.app.schemas import (
     ResumeBlockItem, ResumeBlockRepresentation,
     ResumeValidationRequest, ResumeValidationResponse,
     ResumeCritiqueRequest, ResumeCritiqueResponse, ReadinessDimension,
-    ImproveRepresentationRequest, AchievementItem, AchievementsBlockPayload
+    ImproveRepresentationRequest, AchievementItem, AchievementsBlockPayload,
+    VisibilityUpdateRequest, ShareLinkCreate, ShareLinkUpdate,
+    ShareLinkResponse, ShareLinkEventResponse, ShareLinkEventCreate, ShareLinkPublicResponse,
+    TalentCardResponse, OrganizationCreate, OrganizationResponse,
+    JobPostingCreate, JobPostingResponse, OrgBatchMatchRequest, CandidateMatchSummary,
+    RecruiterConnectRequest, CandidatePingRequest, InquiryStatusUpdate, RecruiterInquiryResponse
 )
 from backend.app.auth import get_current_user, create_access_token, exchange_github_code, encrypt_token, decrypt_token
 from backend.app.config import APP_ENV, OPENAI_API_KEY, ANTHROPIC_API_KEY, DEMO_MODE, GITHUB_WEBHOOK_SECRET
@@ -68,6 +75,8 @@ from backend.app.intelligence.claim_validator import validate_and_sanitize_resum
 from backend.app.services.export_service import (
     build_json_resume,
     build_portfolio_markdown,
+    build_resume_latex,
+    build_resume_docx,
     compute_skill_gap_roadmap,
 )
 from backend.app.services.resume_intelligence import (
@@ -121,8 +130,10 @@ async def github_login(payload: GitHubAuthCode, db: Session = Depends(get_db)):
             detail="Failed to authenticate with GitHub"
         )
     
-    # Check if user already exists
+    # Check if user already exists by email or github_username
     user = db.query(User).filter(User.email == github_data["email"]).first()
+    if not user and github_data.get("github_username"):
+        user = db.query(User).filter(User.github_username.ilike(github_data["github_username"])).first()
     if not user:
         user = User(
             email=github_data["email"],
@@ -190,7 +201,39 @@ def update_user_profile(
     # Handle access token encryption if updated
     if "github_access_token" in update_data and update_data["github_access_token"]:
         update_data["github_access_token"] = encrypt_token(update_data["github_access_token"])
-        
+
+    # Prevent UNIQUE constraint crashes on github_username or email
+    if "github_username" in update_data and update_data["github_username"] is not None:
+        new_gh = update_data["github_username"].strip()
+        update_data["github_username"] = new_gh or None
+        if new_gh:
+            conflict_gh = (
+                db.query(User)
+                .filter(User.github_username.ilike(new_gh), User.id != current_user.id)
+                .first()
+            )
+            if conflict_gh:
+                if APP_ENV in ("development", "test") or DEMO_MODE:
+                    conflict_gh.github_username = None
+                    db.flush()
+                else:
+                    raise HTTPException(
+                        status_code=status.HTTP_409_CONFLICT,
+                        detail=f"GitHub username '{new_gh}' is already linked to another account.",
+                    )
+
+    if "email" in update_data and update_data["email"]:
+        conflict_email = (
+            db.query(User)
+            .filter(User.email == update_data["email"], User.id != current_user.id)
+            .first()
+        )
+        if conflict_email:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="This email is already associated with another account.",
+            )
+
     for key, value in update_data.items():
         setattr(current_user, key, value)
         
@@ -237,8 +280,11 @@ async def sync_github(current_user: User = Depends(get_current_user), db: Sessio
             current_user.bio = gh_profile["bio"]
         if not current_user.location or current_user.location == "Bangalore, India":
             current_user.location = gh_profile.get("location") or ""
-        if not current_user.email or current_user.email == "madhav@example.com":
-            current_user.email = gh_profile.get("email") or ""
+        gh_email = (gh_profile.get("email") or "").strip()
+        if gh_email and (not current_user.email or current_user.email == "madhav@example.com"):
+            email_taken = db.query(User).filter(User.email == gh_email, User.id != current_user.id).first()
+            if not email_taken:
+                current_user.email = gh_email
         gh_html = gh_profile.get("html_url")
         if gh_html:
             existing_gh = db.query(SocialLink).filter(SocialLink.user_id == current_user.id, SocialLink.platform == "GitHub").first()
@@ -362,9 +408,12 @@ def sync_demo_data(current_user: User = Depends(get_current_user), db: Session =
 
 # --- Portfolio & Profile Details Endpoints ---
 
-def build_portfolio_payload(user: User, db: Session) -> Dict[str, Any]:
+def build_portfolio_payload(user: User, db: Session, public_only: bool = False) -> Dict[str, Any]:
     """Constructs the complete living portfolio payload for a given user."""
-    projects_db = db.query(Project).filter(Project.user_id == user.id).all()
+    proj_q = db.query(Project).filter(Project.user_id == user.id)
+    if public_only:
+        proj_q = proj_q.filter(Project.visibility == "PUBLIC")
+    projects_db = proj_q.all()
     
     projects = []
     for p in projects_db:
@@ -428,7 +477,10 @@ def build_portfolio_payload(user: User, db: Session) -> Dict[str, Any]:
             claims=claims_response
         ))
         
-    ideas = db.query(Idea).filter(Idea.user_id == user.id).all()
+    idea_q = db.query(Idea).filter(Idea.user_id == user.id)
+    if public_only:
+        idea_q = idea_q.filter(Idea.visibility == "PUBLIC")
+    ideas = idea_q.all()
     domain_progress = db.query(DomainProgress).filter(DomainProgress.user_id == user.id).all()
     skill_progress = db.query(SkillProgress).filter(SkillProgress.user_id == user.id).all()
     
@@ -450,8 +502,13 @@ def build_portfolio_payload(user: User, db: Session) -> Dict[str, Any]:
         ] if len(projects) > 0 else []
     }
     
+    def _aware_dt(dt: Optional[datetime]) -> datetime:
+        if dt is None:
+            return datetime.min.replace(tzinfo=timezone.utc)
+        return dt if dt.tzinfo is not None else dt.replace(tzinfo=timezone.utc)
+
     timeline = []
-    for p in sorted(projects, key=lambda x: x.started_at or datetime.min.replace(tzinfo=timezone.utc), reverse=True):
+    for p in sorted(projects, key=lambda x: _aware_dt(x.started_at), reverse=True):
         timeline.append({
             "type": "PROJECT_COMPLETED" if p.status == "COMPLETED" else "PROJECT_ACTIVE",
             "title": p.title,
@@ -461,6 +518,32 @@ def build_portfolio_payload(user: User, db: Session) -> Dict[str, Any]:
             "skills": [s.name for s in p.skills[:4]]
         })
         
+    # Fetch primary/latest public resume for portfolio showcase
+    resume_q = db.query(Resume).filter(Resume.user_id == user.id)
+    if public_only:
+        resume_q = resume_q.filter(Resume.visibility == "PUBLIC")
+    primary_resume = (
+        resume_q.order_by(Resume.is_primary.desc(), Resume.updated_at.desc()).first()
+    )
+    public_resume_dict: Optional[Dict[str, Any]] = None
+    if primary_resume:
+        public_resume_dict = {
+            "id": str(primary_resume.id),
+            "title": primary_resume.title,
+            "target_role": primary_resume.target_role,
+            "variant": primary_resume.variant,
+            "resume_format": primary_resume.resume_format,
+            "summary": primary_resume.summary,
+            "projects": primary_resume.projects_json or [],
+            "skills": primary_resume.skills_json or [],
+            "claims": primary_resume.claims_json or [],
+            "experience": primary_resume.experience_json or [],
+            "education": primary_resume.education_json or [],
+            "certifications": primary_resume.certifications_json or [],
+            "links": primary_resume.links_json or [],
+            "updated_at": primary_resume.updated_at.isoformat() if primary_resume.updated_at else None,
+        }
+
     return {
         "profile": user,
         "projects": projects,
@@ -472,7 +555,8 @@ def build_portfolio_payload(user: User, db: Session) -> Dict[str, Any]:
         "work_experiences": [WorkExperienceResponse.model_validate(w) for w in work_exps],
         "educations": [EducationResponse.model_validate(e) for e in edus],
         "certifications": [CertificationResponse.model_validate(c) for c in certs],
-        "social_links": [SocialLinkResponse.model_validate(l) for l in links]
+        "social_links": [SocialLinkResponse.model_validate(l) for l in links],
+        "public_resume": public_resume_dict,
     }
 
 
@@ -504,7 +588,7 @@ def get_public_portfolio(identifier: str, db: Session = Depends(get_db)):
     if getattr(user, "is_public", True) is False:
         raise HTTPException(status_code=403, detail="This user's portfolio is currently set to private.")
         
-    return build_portfolio_payload(user, db)
+    return build_portfolio_payload(user, db, public_only=True)
 
 
 
@@ -1854,5 +1938,778 @@ def get_recruiter_skill_gap(
     db: Session = Depends(get_db),
 ):
     return compute_skill_gap_roadmap(current_user, role, db)
+
+
+# --- Phase 1: Granular Visibility, ShareLinks & Deterministic Exports ---
+
+_VALID_VISIBILITIES = {"PUBLIC", "UNLISTED", "PRIVATE"}
+
+
+@app.patch("/api/projects/{project_id}/visibility")
+def update_project_visibility(
+    project_id: uuid.UUID,
+    payload: VisibilityUpdateRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    vis = payload.visibility.strip().upper()
+    if vis not in _VALID_VISIBILITIES:
+        raise HTTPException(status_code=400, detail="visibility must be PUBLIC, UNLISTED, or PRIVATE")
+    proj = db.query(Project).filter(Project.id == project_id, Project.user_id == current_user.id).first()
+    if not proj:
+        raise HTTPException(status_code=404, detail="Project not found")
+    proj.visibility = vis
+    db.commit()
+    return {"id": str(proj.id), "visibility": proj.visibility}
+
+
+@app.patch("/api/ideas/{idea_id}/visibility")
+def update_idea_visibility(
+    idea_id: uuid.UUID,
+    payload: VisibilityUpdateRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    vis = payload.visibility.strip().upper()
+    if vis not in _VALID_VISIBILITIES:
+        raise HTTPException(status_code=400, detail="visibility must be PUBLIC, UNLISTED, or PRIVATE")
+    idea = db.query(Idea).filter(Idea.id == idea_id, Idea.user_id == current_user.id).first()
+    if not idea:
+        raise HTTPException(status_code=404, detail="Idea not found")
+    idea.visibility = vis
+    db.commit()
+    return {"id": str(idea.id), "visibility": idea.visibility}
+
+
+@app.patch("/api/resumes/{resume_id}/visibility")
+def update_resume_visibility(
+    resume_id: uuid.UUID,
+    payload: VisibilityUpdateRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    vis = payload.visibility.strip().upper()
+    if vis not in _VALID_VISIBILITIES:
+        raise HTTPException(status_code=400, detail="visibility must be PUBLIC, UNLISTED, or PRIVATE")
+    resume = db.query(Resume).filter(Resume.id == resume_id, Resume.user_id == current_user.id).first()
+    if not resume:
+        raise HTTPException(status_code=404, detail="Resume not found")
+    resume.visibility = vis
+    db.commit()
+    return {"id": str(resume.id), "visibility": resume.visibility}
+
+
+def _serialize_share_link(link: ShareLink, db: Session) -> ShareLinkResponse:
+    events = (
+        db.query(ShareLinkEvent)
+        .filter(ShareLinkEvent.share_link_id == link.id)
+        .order_by(ShareLinkEvent.created_at.desc())
+        .limit(10)
+        .all()
+    )
+    return ShareLinkResponse(
+        id=link.id,
+        user_id=link.user_id,
+        slug=link.slug,
+        title=link.title,
+        target_role=link.target_role,
+        job_description=link.job_description,
+        resume_id=link.resume_id,
+        recipient_name=link.recipient_name,
+        recipient_org=link.recipient_org,
+        is_active=bool(link.is_active),
+        expires_at=link.expires_at,
+        view_count=link.view_count or 0,
+        last_viewed_at=link.last_viewed_at,
+        created_at=link.created_at,
+        recent_events=[ShareLinkEventResponse.model_validate(e) for e in events],
+    )
+
+
+@app.post("/api/share-links", response_model=ShareLinkResponse)
+def create_share_link(
+    payload: ShareLinkCreate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    base_slug = re.sub(r"[^a-z0-9]+", "-", (payload.recipient_org or payload.title).lower()).strip("-")[:28] or "share"
+    slug = f"{base_slug}-{secrets.token_hex(3)}"
+    link = ShareLink(
+        user_id=current_user.id,
+        slug=slug,
+        title=payload.title.strip(),
+        target_role=payload.target_role,
+        job_description=payload.job_description,
+        resume_id=payload.resume_id,
+        recipient_name=payload.recipient_name,
+        recipient_org=payload.recipient_org,
+        expires_at=payload.expires_at,
+    )
+    db.add(link)
+    db.commit()
+    db.refresh(link)
+    return _serialize_share_link(link, db)
+
+
+@app.get("/api/share-links", response_model=List[ShareLinkResponse])
+def list_share_links(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    links = (
+        db.query(ShareLink)
+        .filter(ShareLink.user_id == current_user.id)
+        .order_by(ShareLink.created_at.desc())
+        .all()
+    )
+    return [_serialize_share_link(lk, db) for lk in links]
+
+
+@app.patch("/api/share-links/{link_id}", response_model=ShareLinkResponse)
+def update_share_link(
+    link_id: uuid.UUID,
+    payload: ShareLinkUpdate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    link = db.query(ShareLink).filter(ShareLink.id == link_id, ShareLink.user_id == current_user.id).first()
+    if not link:
+        raise HTTPException(status_code=404, detail="Share link not found")
+    if payload.title is not None:
+        link.title = payload.title.strip()
+    if payload.is_active is not None:
+        link.is_active = payload.is_active
+    if payload.expires_at is not None:
+        link.expires_at = payload.expires_at
+    db.commit()
+    db.refresh(link)
+    return _serialize_share_link(link, db)
+
+
+@app.delete("/api/share-links/{link_id}")
+def delete_share_link(
+    link_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    link = db.query(ShareLink).filter(ShareLink.id == link_id, ShareLink.user_id == current_user.id).first()
+    if not link:
+        raise HTTPException(status_code=404, detail="Share link not found")
+    db.delete(link)
+    db.commit()
+    return {"deleted": True, "id": str(link_id)}
+
+
+@app.get("/api/p/share/{slug}", response_model=ShareLinkPublicResponse)
+def get_public_share_link(slug: str, db: Session = Depends(get_db)):
+    """Unauthenticated endpoint for a tailored recruiter ShareLink with view tracking and JD match."""
+    link = db.query(ShareLink).filter(ShareLink.slug == slug).first()
+    if not link or not link.is_active:
+        raise HTTPException(status_code=404, detail="Share link not found or inactive")
+    if link.expires_at:
+        exp = link.expires_at if link.expires_at.tzinfo else link.expires_at.replace(tzinfo=timezone.utc)
+        if exp < datetime.now(timezone.utc):
+            raise HTTPException(status_code=410, detail="Share link has expired")
+
+    user = db.query(User).filter(User.id == link.user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="Candidate not found")
+
+    # Track view
+    link.view_count = (link.view_count or 0) + 1
+    link.last_viewed_at = datetime.now(timezone.utc)
+    db.add(ShareLinkEvent(share_link_id=link.id, event_type="VIEW", metadata_json={}))
+    db.commit()
+    db.refresh(link)
+
+    portfolio_payload = build_portfolio_payload(user, db, public_only=True)
+    recruiter_match = None
+    if link.job_description and link.job_description.strip():
+        recruiter_match = match_custom_job_description(
+            user,
+            link.target_role or link.title,
+            link.job_description,
+            db,
+        )
+    elif link.target_role and link.target_role.strip():
+        recruiter_match = evaluate_recruiter_role_match(user, link.target_role, db)
+
+    return ShareLinkPublicResponse(
+        share_link=_serialize_share_link(link, db),
+        portfolio=portfolio_payload,
+        recruiter_match=recruiter_match,
+    )
+
+
+@app.post("/api/p/share/{slug}/events")
+def log_share_link_event(slug: str, payload: ShareLinkEventCreate, db: Session = Depends(get_db)):
+    link = db.query(ShareLink).filter(ShareLink.slug == slug, ShareLink.is_active == True).first()
+    if not link:
+        raise HTTPException(status_code=404, detail="Share link not found")
+    ev = ShareLinkEvent(
+        share_link_id=link.id,
+        event_type=payload.event_type.strip().upper()[:50],
+        metadata_json=payload.metadata_json or {},
+    )
+    db.add(ev)
+    db.commit()
+    return {"logged": True, "event_type": ev.event_type}
+
+
+@app.get("/api/portfolio/export/latex")
+def export_portfolio_latex(
+    target_role: Optional[str] = Query(None),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    tex = build_resume_latex(current_user, db, target_role=target_role, public_only=False)
+    return PlainTextResponse(
+        content=tex,
+        media_type="application/x-tex; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="career-graph-resume.tex"'},
+    )
+
+
+@app.get("/api/portfolio/export/docx")
+def export_portfolio_docx(
+    target_role: Optional[str] = Query(None),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    docx_bytes = build_resume_docx(current_user, db, target_role=target_role, public_only=False)
+    return Response(
+        content=docx_bytes,
+        media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        headers={"Content-Disposition": 'attachment; filename="career-graph-resume.docx"'},
+    )
+
+
+def _resolve_public_user(identifier: str, db: Session) -> User:
+    user = db.query(User).filter(User.github_username == identifier).first()
+    if not user:
+        try:
+            user = db.query(User).filter(User.id == uuid.UUID(identifier)).first()
+        except Exception:
+            pass
+    if not user and DEMO_MODE and identifier in ("demo", "default", "me"):
+        user = db.query(User).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="Public portfolio not found.")
+    if getattr(user, "is_public", True) is False:
+        raise HTTPException(status_code=403, detail="This user's portfolio is private.")
+    return user
+
+
+@app.get("/api/p/{identifier}/export/{fmt}")
+def export_public_portfolio_format(
+    identifier: str,
+    fmt: str,
+    target_role: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+):
+    user = _resolve_public_user(identifier, db)
+    fmt_clean = fmt.strip().lower()
+    if fmt_clean == "json-resume":
+        return build_json_resume(user, db, public_only=True)
+    if fmt_clean == "markdown":
+        md = build_portfolio_markdown(user, db, public_only=True)
+        return PlainTextResponse(
+            content=md,
+            media_type="text/markdown; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="{identifier}-portfolio.md"'},
+        )
+    if fmt_clean == "latex":
+        tex = build_resume_latex(user, db, target_role=target_role, public_only=True)
+        return PlainTextResponse(
+            content=tex,
+            media_type="application/x-tex; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="{identifier}-resume.tex"'},
+        )
+    if fmt_clean == "docx":
+        docx_bytes = build_resume_docx(user, db, target_role=target_role, public_only=True)
+        return Response(
+            content=docx_bytes,
+            media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            headers={"Content-Disposition": f'attachment; filename="{identifier}-resume.docx"'},
+        )
+    raise HTTPException(status_code=400, detail="Unsupported export format. Use json-resume, markdown, latex, or docx.")
+
+
+# --- Phase 2: Public Talent Directory, Organizations, Job Postings & Two-Sided Connect / Ping ---
+
+def _build_talent_card(user: User, db: Session) -> TalentCardResponse:
+    skills_p = (
+        db.query(SkillProgress)
+        .filter(SkillProgress.user_id == user.id)
+        .order_by(SkillProgress.depth_score.desc())
+        .all()
+    )
+    domains_p = (
+        db.query(DomainProgress)
+        .filter(DomainProgress.user_id == user.id)
+        .order_by(DomainProgress.exposure_score.desc())
+        .all()
+    )
+    proj_count = (
+        db.query(Project)
+        .filter(Project.user_id == user.id, Project.visibility == "PUBLIC")
+        .count()
+    )
+    claim_count = (
+        db.query(Claim)
+        .filter(Claim.user_id == user.id, Claim.status == "user_confirmed")
+        .count()
+    )
+    return TalentCardResponse(
+        id=user.id,
+        name=user.name,
+        github_username=user.github_username,
+        headline=user.headline,
+        location=user.location,
+        open_to_opportunities=bool(getattr(user, "open_to_opportunities", True)),
+        top_skills=[sp.skill.name for sp in skills_p if getattr(sp, "skill", None)][:8],
+        top_domains=[dp.domain.name for dp in domains_p if getattr(dp, "domain", None)][:5],
+        project_count=proj_count,
+        verified_claim_count=claim_count,
+    )
+
+
+@app.get("/api/talent", response_model=List[TalentCardResponse])
+def list_public_talent(
+    q: Optional[str] = Query(None),
+    skill: Optional[str] = Query(None),
+    domain: Optional[str] = Query(None),
+    open_only: bool = Query(False),
+    db: Session = Depends(get_db),
+):
+    """Unauthenticated public directory of opted-in candidates with evidence-backed skills."""
+    users = (
+        db.query(User)
+        .filter(User.is_public == True, User.public_directory_opt_in == True)
+        .order_by(User.updated_at.desc())
+        .all()
+    )
+    cards: List[TalentCardResponse] = []
+    q_low = q.strip().lower() if q else ""
+    skill_low = skill.strip().lower() if skill else ""
+    domain_low = domain.strip().lower() if domain else ""
+
+    for u in users:
+        if open_only and not getattr(u, "open_to_opportunities", True):
+            continue
+        card = _build_talent_card(u, db)
+        if q_low:
+            haystack = f"{card.name} {card.headline or ''} {card.github_username or ''} {' '.join(card.top_skills)} {' '.join(card.top_domains)}".lower()
+            if q_low not in haystack:
+                continue
+        if skill_low and not any(skill_low in s.lower() for s in card.top_skills):
+            continue
+        if domain_low and not any(domain_low in d.lower() for d in card.top_domains):
+            continue
+        cards.append(card)
+    return cards
+
+
+@app.post("/api/organizations", response_model=OrganizationResponse)
+def create_organization(payload: OrganizationCreate, db: Session = Depends(get_db)):
+    base_slug = re.sub(r"[^a-z0-9]+", "-", payload.name.lower()).strip("-")[:40] or "org"
+    slug = f"{base_slug}-{secrets.token_hex(2)}"
+    org = Organization(
+        name=payload.name.strip(),
+        slug=slug,
+        domain=payload.domain.strip() if payload.domain else None,
+        website=payload.website.strip() if payload.website else None,
+        industry=payload.industry.strip() if payload.industry else None,
+        description=payload.description.strip() if payload.description else None,
+    )
+    db.add(org)
+    db.commit()
+    db.refresh(org)
+    return OrganizationResponse(
+        id=org.id,
+        name=org.name,
+        slug=org.slug,
+        domain=org.domain,
+        website=org.website,
+        industry=org.industry,
+        description=org.description,
+        is_verified=bool(org.is_verified),
+        created_at=org.created_at,
+        jobs=[],
+    )
+
+
+@app.get("/api/organizations", response_model=List[OrganizationResponse])
+def list_organizations(db: Session = Depends(get_db)):
+    orgs = db.query(Organization).order_by(Organization.created_at.desc()).all()
+    results: List[OrganizationResponse] = []
+    for org in orgs:
+        active_jobs = [
+            JobPostingResponse(
+                id=j.id,
+                organization_id=j.organization_id,
+                organization_name=org.name,
+                title=j.title,
+                role_category=j.role_category,
+                location=j.location,
+                is_remote=bool(j.is_remote),
+                description=j.description,
+                required_skills_json=j.required_skills_json or [],
+                contact_email=j.contact_email,
+                is_active=bool(j.is_active),
+                created_at=j.created_at,
+            )
+            for j in org.jobs
+            if j.is_active
+        ]
+        results.append(
+            OrganizationResponse(
+                id=org.id,
+                name=org.name,
+                slug=org.slug,
+                domain=org.domain,
+                website=org.website,
+                industry=org.industry,
+                description=org.description,
+                is_verified=bool(org.is_verified),
+                created_at=org.created_at,
+                jobs=active_jobs,
+            )
+        )
+    return results
+
+
+@app.post("/api/organizations/{org_id}/jobs", response_model=JobPostingResponse)
+def create_job_posting(org_id: uuid.UUID, payload: JobPostingCreate, db: Session = Depends(get_db)):
+    org = db.query(Organization).filter(Organization.id == org_id).first()
+    if not org:
+        raise HTTPException(status_code=404, detail="Organization not found")
+    job = JobPosting(
+        organization_id=org.id,
+        title=payload.title.strip(),
+        role_category=payload.role_category.strip(),
+        location=payload.location.strip() if payload.location else None,
+        is_remote=payload.is_remote,
+        description=payload.description.strip(),
+        required_skills_json=payload.required_skills_json or [],
+        contact_email=payload.contact_email.strip() if payload.contact_email else None,
+    )
+    db.add(job)
+    db.commit()
+    db.refresh(job)
+    return JobPostingResponse(
+        id=job.id,
+        organization_id=job.organization_id,
+        organization_name=org.name,
+        title=job.title,
+        role_category=job.role_category,
+        location=job.location,
+        is_remote=bool(job.is_remote),
+        description=job.description,
+        required_skills_json=job.required_skills_json or [],
+        contact_email=job.contact_email,
+        is_active=bool(job.is_active),
+        created_at=job.created_at,
+    )
+
+
+@app.get("/api/jobs", response_model=List[JobPostingResponse])
+def list_active_jobs(db: Session = Depends(get_db)):
+    jobs = (
+        db.query(JobPosting)
+        .filter(JobPosting.is_active == True)
+        .order_by(JobPosting.created_at.desc())
+        .all()
+    )
+    out: List[JobPostingResponse] = []
+    for j in jobs:
+        out.append(
+            JobPostingResponse(
+                id=j.id,
+                organization_id=j.organization_id,
+                organization_name=j.organization.name if j.organization else None,
+                title=j.title,
+                role_category=j.role_category,
+                location=j.location,
+                is_remote=bool(j.is_remote),
+                description=j.description,
+                required_skills_json=j.required_skills_json or [],
+                contact_email=j.contact_email,
+                is_active=bool(j.is_active),
+                created_at=j.created_at,
+            )
+        )
+    return out
+
+
+@app.post("/api/organizations/match-candidates", response_model=List[CandidateMatchSummary])
+def match_candidates_for_jd(payload: OrgBatchMatchRequest, db: Session = Depends(get_db)):
+    """Runs evidence-backed JD matching across all opted-in public candidates."""
+    users = (
+        db.query(User)
+        .filter(User.is_public == True, User.public_directory_opt_in == True)
+        .all()
+    )
+    summaries: List[CandidateMatchSummary] = []
+    for u in users:
+        match_res = match_custom_job_description(u, payload.title, payload.job_description_text, db)
+        score = float(match_res.role_fit.fit_score if match_res.role_fit else 0.0)
+        if score < payload.min_fit_score:
+            continue
+        summaries.append(
+            CandidateMatchSummary(
+                candidate=_build_talent_card(u, db),
+                fit_score=round(score, 1),
+                overall_fit=match_res.role_fit.overall_fit if match_res.role_fit else "Developing",
+                proven_capabilities=match_res.proven_capabilities[:8],
+                partial_capabilities=[cm.item_name for cm in (match_res.criteria_matches or []) if getattr(cm, "status", "") == "moderate"][:6],
+            )
+        )
+    summaries.sort(key=lambda x: x.fit_score, reverse=True)
+    return summaries
+
+
+def _serialize_inquiry(inq: RecruiterInquiry, db: Session) -> RecruiterInquiryResponse:
+    slug = None
+    if inq.share_link_id:
+        lk = db.query(ShareLink).filter(ShareLink.id == inq.share_link_id).first()
+        slug = lk.slug if lk else None
+    return RecruiterInquiryResponse(
+        id=inq.id,
+        candidate_user_id=inq.candidate_user_id,
+        organization_id=inq.organization_id,
+        job_posting_id=inq.job_posting_id,
+        share_link_id=inq.share_link_id,
+        share_slug=slug,
+        direction=inq.direction,
+        sender_name=inq.sender_name,
+        sender_email=inq.sender_email,
+        sender_org=inq.sender_org,
+        target_role=inq.target_role,
+        message=inq.message,
+        match_score_snapshot=inq.match_score_snapshot,
+        status=inq.status,
+        created_at=inq.created_at,
+        updated_at=inq.updated_at,
+    )
+
+
+@app.post("/api/p/{identifier}/connect", response_model=RecruiterInquiryResponse)
+def recruiter_connect_to_candidate(
+    identifier: str,
+    payload: RecruiterConnectRequest,
+    db: Session = Depends(get_db),
+):
+    """Public endpoint allowing recruiters/visitors to send an opportunity request to a candidate."""
+    candidate = _resolve_public_user(identifier, db)
+    share_link_id = None
+    if payload.share_slug:
+        lk = db.query(ShareLink).filter(ShareLink.slug == payload.share_slug).first()
+        if lk and lk.user_id == candidate.id:
+            share_link_id = lk.id
+            db.add(ShareLinkEvent(share_link_id=lk.id, event_type="CONNECT_CLICK", metadata_json={"org": payload.sender_org or ""}))
+
+    match_score = None
+    if payload.target_role:
+        m = evaluate_recruiter_role_match(candidate, payload.target_role, db)
+        match_score = round(float(m.role_fit.fit_score), 1) if m.role_fit else None
+
+    inq = RecruiterInquiry(
+        candidate_user_id=candidate.id,
+        share_link_id=share_link_id,
+        direction="RECRUITER_TO_CANDIDATE",
+        sender_name=payload.sender_name.strip(),
+        sender_email=str(payload.sender_email),
+        sender_org=payload.sender_org.strip() if payload.sender_org else None,
+        target_role=payload.target_role.strip() if payload.target_role else None,
+        message=payload.message.strip(),
+        match_score_snapshot=match_score,
+        status="PENDING",
+    )
+    db.add(inq)
+    db.commit()
+    db.refresh(inq)
+    return _serialize_inquiry(inq, db)
+
+
+@app.post("/api/outreach/ping", response_model=RecruiterInquiryResponse)
+def candidate_ping_recruiter(
+    payload: CandidatePingRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Allows a candidate to proactively ping a recruiter/organization with an evidence-backed ShareLink."""
+    from datetime import timedelta
+
+    since = datetime.now(timezone.utc) - timedelta(hours=24)
+    recent_pings = (
+        db.query(RecruiterInquiry)
+        .filter(
+            RecruiterInquiry.candidate_user_id == current_user.id,
+            RecruiterInquiry.direction == "CANDIDATE_PING",
+            RecruiterInquiry.created_at >= since,
+        )
+        .count()
+    )
+    if recent_pings >= 10:
+        raise HTTPException(status_code=429, detail="Daily outreach ping limit (10 per 24h) reached.")
+
+    org = None
+    job = None
+    if payload.job_posting_id:
+        job = db.query(JobPosting).filter(JobPosting.id == payload.job_posting_id).first()
+        if job:
+            org = job.organization
+    if not org and payload.organization_id:
+        org = db.query(Organization).filter(Organization.id == payload.organization_id).first()
+
+    target_role = payload.target_role or (job.title if job else "Software Engineer")
+    recipient_org = payload.recipient_org or (org.name if org else "Hiring Team")
+    recipient_email = str(payload.recipient_email) if payload.recipient_email else (job.contact_email if job and job.contact_email else "recruiter@organization.local")
+
+    # Compute live match score snapshot
+    if job and job.description:
+        m = match_custom_job_description(current_user, job.title, job.description, db)
+    else:
+        m = evaluate_recruiter_role_match(current_user, target_role, db)
+    match_score = round(float(m.role_fit.fit_score), 1) if m.role_fit else None
+
+    # Auto-create a tailored ShareLink for this ping
+    share_link_id = None
+    if payload.attach_share_link:
+        base_slug = re.sub(r"[^a-z0-9]+", "-", f"ping-{recipient_org}".lower()).strip("-")[:28] or "ping"
+        lk = ShareLink(
+            user_id=current_user.id,
+            slug=f"{base_slug}-{secrets.token_hex(3)}",
+            title=f"Ping: {recipient_org} — {target_role}",
+            target_role=target_role,
+            job_description=job.description if job else None,
+            recipient_org=recipient_org,
+        )
+        db.add(lk)
+        db.flush()
+        share_link_id = lk.id
+
+    inq = RecruiterInquiry(
+        candidate_user_id=current_user.id,
+        organization_id=org.id if org else None,
+        job_posting_id=job.id if job else None,
+        share_link_id=share_link_id,
+        direction="CANDIDATE_PING",
+        sender_name=current_user.name,
+        sender_email=recipient_email,
+        sender_org=recipient_org,
+        target_role=target_role,
+        message=payload.message.strip(),
+        match_score_snapshot=match_score,
+        status="PENDING",
+    )
+    db.add(inq)
+    db.commit()
+    db.refresh(inq)
+    return _serialize_inquiry(inq, db)
+
+
+@app.get("/api/inquiries", response_model=List[RecruiterInquiryResponse])
+def list_my_inquiries(
+    direction: Optional[str] = Query(None),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    q = db.query(RecruiterInquiry).filter(RecruiterInquiry.candidate_user_id == current_user.id)
+    if direction:
+        q = q.filter(RecruiterInquiry.direction == direction.strip().upper())
+    items = q.order_by(RecruiterInquiry.created_at.desc()).all()
+    return [_serialize_inquiry(i, db) for i in items]
+
+
+@app.patch("/api/inquiries/{inquiry_id}", response_model=RecruiterInquiryResponse)
+def update_inquiry_status(
+    inquiry_id: uuid.UUID,
+    payload: InquiryStatusUpdate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    valid_statuses = {"PENDING", "VIEWED", "ACCEPTED", "REPLIED", "DECLINED", "ARCHIVED"}
+    new_status = payload.status.strip().upper()
+    if new_status not in valid_statuses:
+        raise HTTPException(status_code=400, detail="Invalid inquiry status")
+    inq = (
+        db.query(RecruiterInquiry)
+        .filter(RecruiterInquiry.id == inquiry_id, RecruiterInquiry.candidate_user_id == current_user.id)
+        .first()
+    )
+    if not inq:
+        raise HTTPException(status_code=404, detail="Inquiry not found")
+    inq.status = new_status
+    db.commit()
+    db.refresh(inq)
+    return _serialize_inquiry(inq, db)
+
+
+# --- Phase 3: Multi-Source Evidence Adapters & Actionable Career Pathing ---
+
+@app.post("/api/evidence/import/arxiv")
+def import_arxiv_evidence_endpoint(
+    payload: Dict[str, Any],
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    from backend.app.intelligence.evidence_adapters import import_arxiv_paper
+
+    arxiv_ref = (payload.get("arxiv_id") or payload.get("url") or "").strip()
+    if not arxiv_ref:
+        raise HTTPException(status_code=400, detail="arxiv_id or url is required")
+    return import_arxiv_paper(
+        current_user,
+        arxiv_ref,
+        db,
+        offline_metadata=payload.get("offline_metadata"),
+    )
+
+
+@app.post("/api/evidence/import/huggingface")
+def import_huggingface_evidence_endpoint(
+    payload: Dict[str, Any],
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    from backend.app.intelligence.evidence_adapters import import_huggingface_artifact
+
+    repo_ref = (payload.get("repo_id") or payload.get("url") or "").strip()
+    if not repo_ref:
+        raise HTTPException(status_code=400, detail="repo_id or url is required")
+    artifact_type = (payload.get("artifact_type") or "model").strip()
+    return import_huggingface_artifact(
+        current_user,
+        repo_ref,
+        artifact_type,
+        db,
+        offline_metadata=payload.get("offline_metadata"),
+    )
+
+
+@app.post("/api/evidence/import/pdf")
+async def import_pdf_evidence_endpoint(
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    from backend.app.intelligence.evidence_adapters import import_pdf_evidence
+
+    pdf_bytes = await file.read()
+    if not pdf_bytes:
+        raise HTTPException(status_code=400, detail="Empty PDF file")
+    return import_pdf_evidence(current_user, file.filename or "document.pdf", pdf_bytes, db)
+
+
+@app.get("/api/career/path")
+def get_actionable_career_path(
+    role: str = Query("Backend Systems Engineer", min_length=2),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    from backend.app.intelligence.career_path_engine import compute_actionable_career_path
+    return compute_actionable_career_path(current_user, role, db)
 
 

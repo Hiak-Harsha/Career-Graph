@@ -1151,6 +1151,208 @@ def test_ai_polish_anti_hallucination_guardrails(client):
     assert "Architected" in improved or "Engineered" in improved
 
 
+def test_phase1_visibility_share_links_and_exports(client, db):
+    """Phase 1: Verifies granular visibility, ShareLink tracking + JD match, and LaTeX/DOCX exports."""
+    user = db.query(User).first()
+    assert user is not None
+    if not user.github_username:
+        user.github_username = "phase1tester"
+        db.commit()
+
+    # 1. Create a project and mark it PRIVATE -> excluded from public portfolio
+    from backend.app.models import Project
+    proj = Project(
+        user_id=user.id,
+        title="Secret Stealth Project",
+        description="Internal stealth work",
+        status="ACTIVE",
+        project_type="PERSONAL",
+        visibility="PUBLIC",
+    )
+    db.add(proj)
+    db.commit()
+    db.refresh(proj)
+    proj_id = str(proj.id)
+
+    vis_res = client.patch(f"/api/projects/{proj_id}/visibility", json={"visibility": "PRIVATE"})
+    assert vis_res.status_code == 200
+    assert vis_res.json()["visibility"] == "PRIVATE"
+
+    pub_res = client.get(f"/api/portfolio/public/{user.github_username}")
+    assert pub_res.status_code == 200
+    pub_titles = [p["title"] for p in pub_res.json()["projects"]]
+    assert "Secret Stealth Project" not in pub_titles
+
+    # 2. Create a ShareLink with a custom JD and verify public view tracking + JD match
+    sl_res = client.post(
+        "/api/share-links",
+        json={
+            "title": "Acme Corp — ML Infra",
+            "target_role": "AI / ML Engineer",
+            "recipient_org": "Acme Corp",
+            "job_description": "Looking for Python, FastAPI, and Machine Learning experience.",
+        },
+    )
+    assert sl_res.status_code == 200
+    sl_data = sl_res.json()
+    slug = sl_data["slug"]
+    assert sl_data["view_count"] == 0
+
+    pub_sl = client.get(f"/api/p/share/{slug}")
+    assert pub_sl.status_code == 200
+    pub_sl_json = pub_sl.json()
+    assert pub_sl_json["share_link"]["view_count"] == 1
+    assert pub_sl_json["recruiter_match"] is not None
+    assert "role_fit" in pub_sl_json["recruiter_match"]
+
+    # Log download event
+    ev_res = client.post(
+        f"/api/p/share/{slug}/events",
+        json={"event_type": "DOWNLOAD_RESUME", "metadata_json": {"format": "latex"}},
+    )
+    assert ev_res.status_code == 200
+
+    # 3. Deterministic LaTeX and DOCX exports (auth & public)
+    tex_res = client.get("/api/portfolio/export/latex?target_role=AI%20/%20ML%20Engineer")
+    assert tex_res.status_code == 200
+    assert r"\documentclass" in tex_res.text
+
+    docx_res = client.get("/api/portfolio/export/docx")
+    assert docx_res.status_code == 200
+    assert docx_res.content[:2] == b"PK"  # Valid ZIP/DOCX container
+
+    pub_tex = client.get(f"/api/p/{user.github_username}/export/latex")
+    assert pub_tex.status_code == 200
+    assert r"\begin{document}" in pub_tex.text
+
+
+def test_phase2_talent_orgs_and_two_sided_ping(client, db):
+    """Phase 2: Verifies public /talent directory, orgs & jobs, batch matching, recruiter connect, and candidate ping."""
+    user = db.query(User).first()
+    assert user is not None
+    if not user.github_username:
+        user.github_username = "phase2builder"
+        db.commit()
+
+    # 1. Public talent directory
+    t_res = client.get("/api/talent")
+    assert t_res.status_code == 200
+    assert len(t_res.json()) >= 1
+
+    # 2. Organization + Job Posting + Batch Candidate Match
+    org_res = client.post(
+        "/api/organizations",
+        json={"name": "Nexus AI Labs", "industry": "AI Systems", "description": "Building agentic infra"},
+    )
+    assert org_res.status_code == 200
+    org_id = org_res.json()["id"]
+
+    job_res = client.post(
+        f"/api/organizations/{org_id}/jobs",
+        json={
+            "title": "AI Systems Engineer",
+            "role_category": "AI / ML Engineer",
+            "description": "Python, FastAPI, Machine Learning, Graph Systems",
+            "required_skills_json": ["Python", "FastAPI"],
+            "contact_email": "hiring@nexusai.example.com",
+        },
+    )
+    assert job_res.status_code == 200
+    job_id = job_res.json()["id"]
+
+    batch_res = client.post(
+        "/api/organizations/match-candidates",
+        json={"title": "AI Systems Engineer", "job_description_text": "Python FastAPI Machine Learning"},
+    )
+    assert batch_res.status_code == 200
+    assert len(batch_res.json()) >= 1
+
+    # 3. Recruiter -> Candidate Connect on public portfolio
+    conn_res = client.post(
+        f"/api/p/{user.github_username}/connect",
+        json={
+            "sender_name": "Alex Recruiter",
+            "sender_email": "alex@nexusai.example.com",
+            "sender_org": "Nexus AI Labs",
+            "target_role": "AI Systems Engineer",
+            "message": "Impressed by your verified FastAPI commits. Let's chat!",
+        },
+    )
+    assert conn_res.status_code == 200
+    inq_id = conn_res.json()["id"]
+    assert conn_res.json()["direction"] == "RECRUITER_TO_CANDIDATE"
+
+    # 4. Candidate -> Recruiter Proactive Ping (with auto ShareLink)
+    ping_res = client.post(
+        "/api/outreach/ping",
+        json={
+            "organization_id": org_id,
+            "job_posting_id": job_id,
+            "message": "Hi Nexus AI team, sharing my verified Career Graph for the AI Systems role.",
+            "attach_share_link": True,
+        },
+    )
+    assert ping_res.status_code == 200
+    ping_data = ping_res.json()
+    assert ping_data["direction"] == "CANDIDATE_PING"
+    assert ping_data["share_slug"] is not None
+
+    # 5. Inbox listing and status update
+    inbox_res = client.get("/api/inquiries")
+    assert inbox_res.status_code == 200
+    assert len(inbox_res.json()) >= 2
+
+    upd_res = client.patch(f"/api/inquiries/{inq_id}", json={"status": "ACCEPTED"})
+    assert upd_res.status_code == 200
+    assert upd_res.json()["status"] == "ACCEPTED"
+
+
+def test_phase3_semantic_matching_adapters_and_career_path(client, db):
+    """Phase 3: Verifies semantic concept matching, arXiv/HuggingFace/PDF adapters, and career pathing."""
+    # 1. arXiv import (offline metadata for deterministic test)
+    ax_res = client.post(
+        "/api/evidence/import/arxiv",
+        json={
+            "arxiv_id": "2401.12345",
+            "offline_metadata": {
+                "title": "Graph-Led Career Intelligence with PyTorch and RAG",
+                "summary": "We evaluate PyTorch and LLM retrieval pipelines for developer skill graphs.",
+            },
+        },
+    )
+    assert ax_res.status_code == 200
+    ax_data = ax_res.json()
+    assert ax_data["arxiv_id"] == "2401.12345"
+    assert "PyTorch" in ax_data["detected_skills"]
+
+    # 2. HuggingFace import (offline metadata)
+    hf_res = client.post(
+        "/api/evidence/import/huggingface",
+        json={
+            "repo_id": "madhav/career-embed-v1",
+            "artifact_type": "model",
+            "offline_metadata": {"tags": ["transformers", "nlp"], "pipeline_tag": "feature-extraction"},
+        },
+    )
+    assert hf_res.status_code == 200
+    assert hf_res.json()["artifact_id"] == "madhav/career-embed-v1"
+
+    # 3. Semantic concept match: PyTorch -> Deep Learning
+    from backend.app.intelligence.semantic_matcher import compute_concept_similarity
+    sim = compute_concept_similarity("Deep Learning", "PyTorch")
+    assert sim >= 0.7
+
+    # 4. Actionable Career Pathing
+    path_res = client.get("/api/career/path?role=Backend%20Systems%20Engineer")
+    assert path_res.status_code == 200
+    path_json = path_res.json()
+    assert path_json["target_role"] == "Backend Systems Engineer"
+    assert "next_steps" in path_json
+
+
+
+
+
 
 
 

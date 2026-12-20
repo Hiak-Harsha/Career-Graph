@@ -922,6 +922,7 @@ export function PortfolioView({
         {/* Jump Pills */}
         <nav className={styles.jumpBar} aria-label="Portfolio sections">
           <span className={styles.jumpLabel}>Explore</span>
+          <a href="#about-me" className={styles.jumpPill}>About Me</a>
           {flagshipProjects.length > 0 && (
             <a href="#flagship-work" className={styles.jumpPill}>Flagship Work</a>
           )}
@@ -940,6 +941,43 @@ export function PortfolioView({
           <a href="#skills" className={styles.jumpPill}>Skills</a>
         </nav>
       </motion.header>
+
+      {/* About Me */}
+      <motion.section id="about-me" className={styles.section} {...revealMotion}>
+        <div className={styles.sectionHeader}>
+          <div className={styles.sectionTitleGroup}>
+            <span className={styles.sectionKicker}>Background &amp; Focus</span>
+            <h2 className={styles.sectionTitle}>About Me</h2>
+          </div>
+        </div>
+        <div className={styles.twoColGrid}>
+          <div className={styles.infoCard}>
+            <p className={styles.caseStudyDesc}>
+              Pre-final-year B.Tech Computer Science &amp; Engineering student at{" "}
+              <strong>GITAM Deemed to be University, Visakhapatnam</strong> (Expected 2028, CGPA 8.58/10,
+              no backlogs).
+            </p>
+            <p className={styles.caseStudyDesc}>
+              I build systems where engineering rigor matters — leakage-free quantitative backtesting
+              (<strong>Quant-Alpha-Engine</strong>), adaptive multi-provider LLM runtimes
+              (<strong>dynamic-dual-model</strong>), developer tooling, and upstream bug fixes across
+              scientific Python (<strong>SymPy</strong>, <strong>MDAnalysis</strong>, <strong>SunPy</strong>,
+              and <strong>Scikit-HEP/vector</strong>).
+            </p>
+          </div>
+          <div className={styles.infoCard}>
+            <div className={styles.infoSub}>
+              <strong>Focus Areas:</strong> AI Systems, Backend &amp; DevTools, Quantitative Engineering, Full-Stack
+            </div>
+            <div className={styles.infoSub}>
+              <strong>Currently:</strong> Contributing to scientific Python OSS &amp; preparing for GSoC
+            </div>
+            <div className={styles.infoSub}>
+              <strong>Open To:</strong> Software Engineering &amp; AI/ML Internships (Remote / India)
+            </div>
+          </div>
+        </div>
+      </motion.section>
 
       {/* Flagship Spotlight Section */}
       {flagshipProjects.length > 0 && (

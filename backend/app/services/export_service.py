@@ -9,7 +9,13 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 from sqlalchemy.orm import Session
 
 from backend.app.intelligence.recruiter_engine import compute_mathematical_role_fit
-from backend.app.services.resume_intelligence import _normalize_action_bullet, _group_skills_by_category
+from backend.app.services.resume_intelligence import (
+    NOISE_SKILLS,
+    FLAGSHIP_KEYWORDS,
+    ARCHIVE_KEYWORDS,
+    _normalize_action_bullet,
+    _group_skills_by_category,
+)
 from backend.app.models import (
     Certification,
     Claim,
@@ -51,11 +57,27 @@ def build_json_resume(user: User, db: Session, public_only: bool = False) -> Dic
     work = db.query(WorkExperience).filter(WorkExperience.user_id == user.id).all()
     edu = db.query(Education).filter(Education.user_id == user.id).all()
     certs = db.query(Certification).filter(Certification.user_id == user.id).all()
-    skills = db.query(SkillProgress).filter(SkillProgress.user_id == user.id).order_by(SkillProgress.depth_score.desc()).all()
+    skills = (
+        db.query(SkillProgress)
+        .filter(SkillProgress.user_id == user.id)
+        .order_by(SkillProgress.evidence_count.desc(), SkillProgress.depth_score.desc())
+        .all()
+    )
+    skills = [
+        sp for sp in skills
+        if getattr(sp, "skill", None) and sp.skill.name.lower().strip() not in NOISE_SKILLS
+    ]
     proj_query = db.query(Project).filter(Project.user_id == user.id)
     if public_only:
         proj_query = proj_query.filter(Project.visibility == "PUBLIC")
-    projects = proj_query.order_by(Project.complexity_score.desc()).all()
+    raw_projects = proj_query.order_by(Project.complexity_score.desc()).all()
+
+    def _proj_rank(p: Project) -> tuple[int, float]:
+        t = (p.title or "").lower()
+        tier = 2 if any(k in t for k in FLAGSHIP_KEYWORDS) else (0 if any(k in t for k in ARCHIVE_KEYWORDS) else 1)
+        return (tier, float(p.complexity_score or 0.0))
+
+    projects = sorted(raw_projects, key=_proj_rank, reverse=True)
 
     display_name = getattr(user, "name", None) or getattr(user, "github_username", None) or "Engineer"
 
@@ -242,7 +264,7 @@ def build_resume_latex(
                 tex.append(r"\end{itemize}")
 
     if jr["projects"]:
-        tex.append(r"\section*{Verified Engineering Projects}")
+        tex.append(r"\section*{Projects}")
         for p in jr["projects"][:6]:
             title_tex = rf"\textbf{{{_escape_latex(p['name'])}}}"
             if p.get("url"):

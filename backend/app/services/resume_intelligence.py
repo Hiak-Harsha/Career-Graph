@@ -37,20 +37,30 @@ def _normalize_action_bullet(text: str, tech_hint: Optional[str] = None) -> str:
     return clean
 
 
+NOISE_SKILLS = {
+    "mako", "makefile", "batchfile", "vbscript", "dockerfile",
+    "shell", "cmake", "procfile", "nix", "jinja", "smarty",
+}
+FLAGSHIP_KEYWORDS = ("quant-alpha", "quant alpha", "dynamic-dual-model", "dynamic dual")
+ARCHIVE_KEYWORDS = ("chainsentinal", "chainsentinel", "bharatsr")
+
+
 def _group_skills_by_category(skills: List[str]) -> Dict[str, List[str]]:
-    """Group verified skills into recruiter-scannable ATS categories."""
+    """Group verified skills into recruiter-scannable ATS categories, excluding noise/template files."""
     groups: Dict[str, List[str]] = {
         "Languages": [],
         "AI / ML & Data": [],
         "Backend & Systems": [],
         "Frontend & Tools": [],
     }
-    lang_set = {"python", "typescript", "javascript", "c++", "c", "java", "go", "rust", "sql"}
-    ml_set = {"pytorch", "tensorflow", "scikit-learn", "nlp", "computer vision", "machine learning", "deep learning", "rag", "llm", "transformers", "data modeling"}
-    be_set = {"fastapi", "django", "flask", "postgresql", "sqlalchemy", "redis", "docker", "kubernetes", "rest apis", "distributed systems", "system design", "alembic"}
+    lang_set = {"python", "typescript", "javascript", "c++", "c", "java", "go", "rust", "kotlin", "sql", "powershell"}
+    ml_set = {"pytorch", "tensorflow", "scikit-learn", "lightgbm", "xgboost", "optuna", "nlp", "computer vision", "machine learning", "deep learning", "rag", "llm", "transformers", "data modeling", "mediapipe"}
+    be_set = {"fastapi", "django", "flask", "postgresql", "duckdb", "sqlite", "sqlalchemy", "prisma", "redis", "docker", "kubernetes", "rest apis", "distributed systems", "system design", "alembic", "mcp", "websockets"}
 
     for s in skills:
         low = s.lower().strip()
+        if not low or low in NOISE_SKILLS:
+            continue
         if low in lang_set:
             groups["Languages"].append(s)
         elif low in ml_set or any(k in low for k in ("ml", "ai", "model", "nlp", "vision", "learning")):
@@ -106,6 +116,12 @@ def generate_resume_strategy_for_role(
         )
         p_title = (p.title or "").lower()
         p_desc = (p.description or "").lower()
+
+        # Respect explicit flagship curation and avoid leading with WIP/incomplete repos
+        if any(kw in p_title for kw in FLAGSHIP_KEYWORDS):
+            score += 3.0
+        elif any(kw in p_title for kw in ARCHIVE_KEYWORDS):
+            score -= 3.0
         
         # Match project keywords against role
         if any(k in role_lower for k in ["ml", "machine learning", "ai", "intelligence"]):

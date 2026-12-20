@@ -6,7 +6,9 @@ export const metadata: Metadata = {
   description:
     "A living representation of your professional evolution. Work becomes evidence, evidence becomes understanding, understanding becomes your career graph.",
   icons: {
-    icon: "/favicon.svg",
+    icon: [
+      { url: "/favicon.svg?v=2", type: "image/svg+xml" },
+    ],
   },
 };
 

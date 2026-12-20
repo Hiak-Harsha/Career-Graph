@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F5F4F0"/>
+      <stop offset="100%" stop-color="#EAECEB"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#1C1B19"/>
+      <stop offset="100%" stop-color="#2F4F4F"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="320" rx="18" fill="url(#bg)" stroke="#E4E0D8" stroke-width="2"/>
+
+  <!-- Graph Mark -->
+  <rect x="48" y="44" width="64" height="64" rx="14" fill="url(#accent)"/>
+  <circle cx="67" cy="84" r="5" fill="#FFFFFF"/>
+  <circle cx="80" cy="64" r="5" fill="#FFFFFF"/>
+  <circle cx="94" cy="82" r="5" fill="#86EFAC"/>
+  <path d="M67 84 L80 64 L94 82 M67 84 L94 82" stroke="#FFFFFF" stroke-width="2.4" fill="none"/>
+
+  <text x="132" y="74" font-family="Georgia, Cambria, serif" font-size="38" font-weight="700" fill="#1C1B19">Career Graph</text>
+  <text x="132" y="104" font-family="Inter, system-ui, sans-serif" font-size="16" fill="#5C5953">Evidence-Backed Career Identity · Calibrated Skill Graph · Resume Intelligence Engine</text>
+
+  <g transform="translate(48, 144)">
+    <rect width="255" height="128" rx="12" fill="#FFFFFF" stroke="#E4E0D8"/>
+    <text x="20" y="34" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="700" fill="#2F4F4F">LIVING PORTFOLIO</text>
+    <text x="20" y="64" font-family="Georgia, serif" font-size="25" font-weight="700" fill="#1C1B19">Editorial UI</text>
+    <text x="20" y="90" font-family="Inter, system-ui, sans-serif" font-size="13" fill="#5C5953">Flagship schematics, About</text>
+    <text x="20" y="108" font-family="Inter, system-ui, sans-serif" font-size="13" fill="#5C5953">Me &amp; 15s Recruiter Mode</text>
+  </g>
+
+  <g transform="translate(328, 144)">
+    <rect width="255" height="128" rx="12" fill="#FFFFFF" stroke="#E4E0D8"/>
+    <text x="20" y="34" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="700" fill="#15803D">LIVE SIGNALS</text>
+    <text x="20" y="64" font-family="Georgia, serif" font-size="25" font-weight="700" fill="#1C1B19">GitHub + LC</text>
+    <text x="20" y="90" font-family="Inter, system-ui, sans-serif" font-size="13" fill="#5C5953">OSS PRs, live deployments</text>
+    <text x="20" y="108" font-family="Inter, system-ui, sans-serif" font-size="13" fill="#5C5953">&amp; animated LeetCode ring</text>
+  </g>
+
+  <g transform="translate(608, 144)">
+    <rect width="255" height="128" rx="12" fill="#FFFFFF" stroke="#E4E0D8"/>
+    <text x="20" y="34" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="700" fill="#2F4F4F">SKILL SCORING</text>
+    <text x="20" y="64" font-family="Georgia, serif" font-size="25" font-weight="700" fill="#1C1B19">Calibrated</text>
+    <text x="20" y="90" font-family="Inter, system-ui, sans-serif" font-size="13" fill="#5C5953">55% breadth · 25% depth</text>
+    <text x="20" y="108" font-family="Inter, system-ui, sans-serif" font-size="13" fill="#5C5953">· noise skills excluded</text>
+  </g>
+
+  <g transform="translate(888, 144)">
+    <rect width="264" height="128" rx="12" fill="#FFFFFF" stroke="#E4E0D8"/>
+    <text x="20" y="34" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="700" fill="#2F4F4F">RESUME ENGINE</text>
+    <text x="20" y="64" font-family="Georgia, serif" font-size="25" font-weight="700" fill="#1C1B19">ATS Export</text>
+    <text x="20" y="90" font-family="Inter, system-ui, sans-serif" font-size="13" fill="#5C5953">JSON Resume, Markdown,</text>
+    <text x="20" y="108" font-family="Inter, system-ui, sans-serif" font-size="13" fill="#5C5953">LaTeX (.tex) &amp; DOCX</text>
+  </g>
+</svg>

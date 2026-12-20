@@ -698,22 +698,23 @@ def update_skill_progress_scores(db: Session, user_id: str):
         days_delta = (datetime.now(timezone.utc) - last_date).days
         recency_score = math.exp(-0.003 * max(days_delta, 0))
         
-        usage_frequency = min(evidence_count / 4.0, 1.0)
+        # Scale breadth realistically across larger portfolios (12+ repos for full breadth)
+        usage_frequency = min(evidence_count / 12.0, 1.0)
         
         combined = (
-            depth_score * 0.4 +
-            recency_score * 0.3 +
-            usage_frequency * 0.3
+            usage_frequency * 0.55 +
+            depth_score * 0.25 +
+            recency_score * 0.20
         ) * 100.0
         
         level = "EXPOSURE"
-        if combined >= 85:
+        if combined >= 80:
             level = "ADVANCED"
-        elif combined >= 70:
+        elif combined >= 62:
             level = "STRONG"
-        elif combined >= 50:
+        elif combined >= 42:
             level = "PROFICIENT"
-        elif combined >= 25:
+        elif combined >= 22:
             level = "PRACTICING"
             
         trajectory = "STABLE"

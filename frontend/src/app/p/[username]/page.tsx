@@ -445,7 +445,7 @@ export default function PublicPortfolioPage() {
                       <ShieldCheck size={12} /> Verified
                     </span>
                   </div>
-                  <p style={{ color: "#94a3b8", fontSize: "1rem", marginTop: "0.25rem", marginBottom: 0 }}>
+                  <p style={{ color: "#5C5953", fontSize: "1rem", marginTop: "0.25rem", marginBottom: 0 }}>
                     {data.profile.headline || "Software & AI Systems Engineer"}
                   </p>
                 </div>
@@ -454,11 +454,11 @@ export default function PublicPortfolioPage() {
                   type="button"
                   onClick={() => setRecruiterSkimMode(false)}
                   style={{
-                    background: "transparent",
-                    border: "1px solid var(--accent-primary, #38bdf8)",
-                    color: "var(--accent-primary, #38bdf8)",
+                    background: "rgba(47, 79, 79, 0.08)",
+                    border: "1px solid rgba(47, 79, 79, 0.25)",
+                    color: "#2F4F4F",
                     padding: "6px 12px",
-                    borderRadius: 6,
+                    borderRadius: 999,
                     fontSize: 12,
                     fontWeight: 600,
                     cursor: "pointer",
@@ -474,7 +474,7 @@ export default function PublicPortfolioPage() {
 
               {/* Core Competencies Cloud */}
               <div>
-                <h3 style={{ fontSize: "0.85rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "#94a3b8", marginBottom: "0.6rem" }}>
+                <h3 style={{ fontSize: "0.75rem", textTransform: "uppercase", letterSpacing: "0.08em", color: "#5C5953", marginBottom: "0.6rem" }}>
                   Verified Competencies & Domains
                 </h3>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
@@ -482,13 +482,13 @@ export default function PublicPortfolioPage() {
                     <span
                       key={dp.id}
                       style={{
-                        background: "rgba(30, 41, 59, 0.8)",
-                        border: "1px solid rgba(56, 189, 248, 0.3)",
-                        color: "#f8fafc",
+                        background: "rgba(47, 79, 79, 0.08)",
+                        border: "1px solid rgba(47, 79, 79, 0.25)",
+                        color: "#1C1B19",
                         padding: "4px 10px",
-                        borderRadius: 6,
+                        borderRadius: 999,
                         fontSize: 12,
-                        fontWeight: 500,
+                        fontWeight: 600,
                       }}
                     >
                       {dp.domain.name} · {dp.current_level}
@@ -498,11 +498,11 @@ export default function PublicPortfolioPage() {
                     <span
                       key={sp.id}
                       style={{
-                        background: "rgba(30, 41, 59, 0.5)",
-                        border: "1px solid rgba(148, 163, 184, 0.2)",
-                        color: "#94a3b8",
-                        padding: "4px 8px",
-                        borderRadius: 6,
+                        background: "#FAF8F4",
+                        border: "1px solid #E4E0D8",
+                        color: "#5C5953",
+                        padding: "4px 10px",
+                        borderRadius: 999,
                         fontSize: 12,
                       }}
                     >
@@ -514,7 +514,7 @@ export default function PublicPortfolioPage() {
 
               {/* Top Verified Projects */}
               <div>
-                <h3 style={{ fontSize: "0.85rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "#94a3b8", marginBottom: "0.6rem" }}>
+                <h3 style={{ fontSize: "0.75rem", textTransform: "uppercase", letterSpacing: "0.08em", color: "#5C5953", marginBottom: "0.6rem" }}>
                   Top Verified Systems ({data.projects.length} Total)
                 </h3>
                 <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
@@ -522,14 +522,14 @@ export default function PublicPortfolioPage() {
                     <div
                       key={p.id}
                       style={{
-                        background: "rgba(30, 41, 59, 0.5)",
-                        border: "1px solid var(--border-subtle, #334155)",
-                        borderRadius: 8,
+                        background: "#FAF8F4",
+                        border: "1px solid #E4E0D8",
+                        borderRadius: 10,
                         padding: "0.9rem 1.1rem",
                       }}
                     >
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                        <h4 style={{ fontSize: "0.95rem", fontWeight: 600, margin: 0, color: "#f8fafc" }}>
+                        <h4 style={{ fontSize: "0.98rem", fontWeight: 700, margin: 0, color: "#1C1B19" }}>
                           {p.title}
                         </h4>
                         {p.repository_url && (
@@ -537,7 +537,7 @@ export default function PublicPortfolioPage() {
                             href={p.repository_url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            style={{ color: "#38bdf8", display: "flex", alignItems: "center", gap: 3, fontSize: 12, textDecoration: "none" }}
+                            style={{ color: "#2F4F4F", display: "flex", alignItems: "center", gap: 3, fontSize: 12, fontWeight: 600, textDecoration: "none" }}
                           >
                             <Code2 size={12} />
                             <span>Repository</span>
@@ -545,11 +545,11 @@ export default function PublicPortfolioPage() {
                           </a>
                         )}
                       </div>
-                      <p style={{ fontSize: "0.85rem", color: "#94a3b8", margin: "0.4rem 0 0" }}>
+                      <p style={{ fontSize: "0.85rem", color: "#5C5953", margin: "0.4rem 0 0", lineHeight: 1.5 }}>
                         {p.description}
                       </p>
                       {p.claims && p.claims.length > 0 && (
-                        <div style={{ marginTop: "0.4rem", fontSize: "0.8rem", color: "#38bdf8", fontStyle: "italic" }}>
+                        <div style={{ marginTop: "0.45rem", fontSize: "0.8rem", color: "#15803D", fontStyle: "italic" }}>
                           &ldquo;{p.claims[0].claim}&rdquo;
                         </div>
                       )}

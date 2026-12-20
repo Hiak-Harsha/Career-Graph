@@ -64,7 +64,7 @@ export function AtsPreviewModal({ resumeData, onClose, onExportAts }: AtsPreview
 
     // Projects
     if (resumeData.projects && resumeData.projects.length > 0) {
-      lines.push("VERIFIABLE PROJECTS & EXPERIENCE");
+      lines.push("PROJECTS");
       lines.push("-".repeat(40));
       for (const p of resumeData.projects) {
         if (p.included === false) continue;

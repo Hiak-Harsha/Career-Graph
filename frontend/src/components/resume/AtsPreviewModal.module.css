@@ -1,7 +1,7 @@
 .overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.75);
+  background: rgba(28, 27, 25, 0.42);
   backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
@@ -20,7 +20,7 @@
   max-height: 85vh;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 24px 60px rgba(28, 27, 25, 0.18);
   overflow: hidden;
 }
 
@@ -88,11 +88,11 @@
 }
 
 .textContainer {
-  background: #0B0F19;
+  background: var(--bg-surface-elevated);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   padding: 1.25rem;
-  font-family: var(--font-mono, monospace);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.8rem;
   line-height: 1.6;
   color: var(--text-primary);

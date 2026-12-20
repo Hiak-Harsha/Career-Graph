@@ -38,7 +38,7 @@ describe("AtsPreviewModal Component", () => {
     expect(screen.getByText(/ALEX RIVERA/)).toBeInTheDocument();
     expect(screen.getByText(/PROFESSIONAL SUMMARY/)).toBeInTheDocument();
     expect(screen.getByText(/TECHNICAL SKILLS/)).toBeInTheDocument();
-    expect(screen.getByText(/VERIFIABLE PROJECTS & EXPERIENCE/)).toBeInTheDocument();
+    expect(screen.getByText(/PROJECTS/)).toBeInTheDocument();
   });
 
   it("triggers clipboard write when copy button is clicked", async () => {

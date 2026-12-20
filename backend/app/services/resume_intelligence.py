@@ -141,8 +141,11 @@ def generate_resume_strategy_for_role(
     scored_projects.sort(key=lambda x: x[1], reverse=True)
     highlight_projects = [sp[0] for sp in scored_projects[:3]] or [p.title for p in projects[:3]]
     
-    # 2. Derive genuine skills to emphasize from candidate's proven capabilities
-    skills_to_emphasize = proven[:5] if proven else (identity.strong_capabilities[:5] if identity.strong_capabilities else [])
+    # 2. Derive genuine skills to emphasize from candidate's proven capabilities (excluding noise)
+    raw_skills = proven if proven else (identity.strong_capabilities if identity.strong_capabilities else [])
+    skills_to_emphasize = [
+        s for s in raw_skills if s and s.lower().strip() not in NOISE_SKILLS
+    ][:8]
     
     # 3. Crisp, recruiter-grade positioning thesis (zero meta-speak)
     domain_str = " and ".join(identity.primary_domains[:2]) if identity.primary_domains else "software systems"

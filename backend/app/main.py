@@ -80,6 +80,9 @@ from backend.app.services.export_service import (
     compute_skill_gap_roadmap,
 )
 from backend.app.services.resume_intelligence import (
+    NOISE_SKILLS,
+    FLAGSHIP_KEYWORDS,
+    ARCHIVE_KEYWORDS,
     generate_resume_strategy_for_role,
     generate_blocks_representation_from_strategy,
     generate_recruiter_critique_for_role,
@@ -829,6 +832,14 @@ def build_dynamic_resume_payload(current_user: User, role: str, db: Session, var
                 score += 3.0
                 reasons.append("Structured software engineering & multi-module implementation")
                 
+        # Respect explicit flagship curation and avoid leading with WIP/incomplete repos
+        p_title_l = (p.title or "").lower()
+        if any(kw in p_title_l for kw in FLAGSHIP_KEYWORDS):
+            score += 5.0
+            reasons.append("Flagship system")
+        elif any(kw in p_title_l for kw in ARCHIVE_KEYWORDS):
+            score -= 5.0
+
         # Boost projects with rich descriptions and verified claims
         if p.description and len(p.description.strip()) > 30:
             score += 0.6
@@ -859,7 +870,10 @@ def build_dynamic_resume_payload(current_user: User, role: str, db: Session, var
             project_skills.c.project_id == p.id,
             project_skills.c.status == "user_confirmed"
         ).all()
-        tech_names = [s.name for s in confirmed_skills[:6]]
+        tech_names = [
+            s.name for s in confirmed_skills
+            if s.name and s.name.lower().strip() not in NOISE_SKILLS
+        ][:6]
         tech_hint = ", ".join(tech_names[:3]) if tech_names else None
         
         raw_bullets = [c.claim for c in claims_list]
@@ -904,8 +918,14 @@ def build_dynamic_resume_payload(current_user: User, role: str, db: Session, var
     all_skills_progress = db.query(SkillProgress).filter(SkillProgress.user_id == current_user.id).all()
     skills_list = [
         sp.skill.name
-        for sp in sorted(all_skills_progress, key=lambda x: (x.depth_score or 0.0, x.evidence_count or 0), reverse=True)[:18]
-        if getattr(sp, "skill", None)
+        for sp in sorted(
+            (
+                sp for sp in all_skills_progress
+                if getattr(sp, "skill", None) and sp.skill.name.lower().strip() not in NOISE_SKILLS
+            ),
+            key=lambda x: (x.evidence_count or 0, x.depth_score or 0.0),
+            reverse=True,
+        )[:18]
     ]
     
     # Select distinct top-level claims

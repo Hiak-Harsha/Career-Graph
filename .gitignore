@@ -24,3 +24,5 @@ backend/.venv/
 
 # Archive files
 *.zip
+
+backend/learning_state.json
